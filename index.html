@@ -1,0 +1,3118 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0" />
+  <meta name="theme-color" content="#050507" />
+  <title>LUXE — Beyond Driving | 3D Sports Car Configurator</title>
+
+  <link rel="stylesheet" href="./assets/fonts.css">
+  <!-- Tailwind CSS -->
+  <script src="./assets/vendor/tailwind.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: {
+              950: '#050507',
+              900: '#0a0a0f',
+              800: '#12121a',
+              700: '#1b1b26',
+            },
+            silver: {
+              100: '#f3f5f8',
+              200: '#dde1e8',
+              300: '#b8beca',
+              400: '#8d94a3',
+              500: '#646b7a',
+            },
+            champagne: {
+              200: '#ffd4c5',
+              300: '#ffae97',
+              400: '#ff6848',
+              500: '#be3b21',
+            },
+          },
+          fontFamily: {
+            display: ['"Barlow Condensed"', 'Arial Narrow', 'sans-serif'],
+            sans: ['"Barlow"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- GSAP 3.12 + ScrollTrigger & Lucide Icons -->
+  <script src="./assets/vendor/gsap.min.js"></script>
+  <script src="./assets/vendor/ScrollTrigger.min.js"></script>
+  <script src="./assets/vendor/lucide.min.js"></script>
+
+  <!-- Three.js r170 ES Modules Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./assets/three/build/three.module.js",
+        "three/addons/": "./assets/three/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    html {
+      background-color: #050507;
+      color: #f3f5f8;
+      overflow-x: clip;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      overflow-x: clip;
+      font-family: 'Barlow', system-ui, -apple-system, sans-serif;
+      background-color: #050507;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    *:focus-visible {
+      outline: 2px solid #c8a97e;
+      outline-offset: 2px;
+    }
+
+    .glass-panel {
+      background: linear-gradient(155deg, rgba(16, 16, 24, 0.84) 0%, rgba(7, 7, 11, 0.92) 100%);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58);
+    }
+
+    .glass-pill {
+      background: rgba(10, 10, 15, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .editorial-title {
+      font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 0.94;
+    }
+
+    .micro-label {
+      font-size: 0.6875rem;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      font-weight: 500;
+    }
+
+    .canvas-touch-lock {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .luxe-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .luxe-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .luxe-scroll::-webkit-scrollbar-thumb {
+      background: rgba(200, 169, 126, 0.28);
+      border-radius: 9999px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Animated CFD Airflow Streamlines */
+    @keyframes cfdFlow {
+      0% { stroke-dashoffset: 240; }
+      100% { stroke-dashoffset: 0; }
+    }
+    .cfd-stream {
+      stroke-dasharray: 28 16;
+      animation: cfdFlow 2.6s linear infinite;
+    }
+
+    /* Engineering Pin Pulse */
+    @keyframes pinPulse {
+      0%, 100% { transform: scale(1); opacity: 0.75; }
+      50% { transform: scale(1.65); opacity: 0; }
+    }
+    .eng-pin-ring {
+      animation: pinPulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    /* Mobile Bottom Sheet Heights */
+    .sheet-collapsed { height: 74px; }
+    .sheet-half { height: 46vh; }
+    .sheet-expanded { height: 72vh; }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .cfd-stream, .eng-pin-ring { animation: none !important; }
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    #vehicle-poster{position:fixed;inset:0;z-index:0;background:#0b0f14 url('./assets/vehicle-poster.jpg') no-repeat calc(100% + 30px) 48%;background-size:auto min(86vh,67vw);pointer-events:none}
+    #vehicle-poster::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#090b10 1%,#090b10ed 24%,#090b1090 40%,transparent 65%),linear-gradient(0deg,#090b10 0%,transparent 22%)}
+    #webgl-stage{opacity:0;transition:opacity .55s}
+    body.model-ready #webgl-stage{opacity:1}
+    .webgl-notice{position:fixed;z-index:40;right:16px;bottom:115px;padding:12px 14px;max-width:310px;background:#141921ee;border-left:3px solid #ff6848;box-shadow:0 12px 25px #0006;color:#c3cdd5;font-size:12px;border-radius:4px;transition:transform .2s,background .2s}
+    .webgl-notice strong{display:block;color:white;text-transform:uppercase;letter-spacing:.08em;font-size:12px;margin-bottom:3px}
+    .webgl-notice[hidden]{display:none}
+    .webgl-notice.notice-highlight{transform:translateY(-5px);background:#643226}
+    body.no-webgl [aria-disabled="true"]{opacity:.64;cursor:not-allowed}
+    body.no-webgl #hero-btn-replay{display:none}
+    body.no-webgl .hero-vehicle-caption{color:#dce2e7}
+    body.no-webgl .scroll-chapter{min-height:65svh}
+    body.no-webgl #view-hero{pointer-events:none}
+    @media(max-width:1023px){
+      #vehicle-poster{background-position:center 62%;background-size: 114vw auto}
+      #vehicle-poster::after{background:linear-gradient(180deg,#090b10 0%,#090b10e8 26%,transparent 44%,transparent 72%,#090b10 88%)}
+      .webgl-notice{right:12px;bottom:117px;max-width:calc(100vw - 24px);font-size:11px;padding:8px 11px;}
+      .webgl-notice strong{display:inline;margin-right:5px;font-size:11px}
+      body.no-webgl .hero-vehicle-caption{bottom:185px}
+    }
+    :root{ --accent:#ff6848; --hero-nav:78px; }
+    body{background:#090b0f}
+    button{touch-action:manipulation}
+    .race-mark{display:inline-block;width:28px;height:20px;transform:skewX(-22deg);background:repeating-linear-gradient(90deg,#ff6848 0 7px,transparent 7px 10px);flex:none}
+    .race-mark.tiny{width:20px;height:12px}
+    .brand-word{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:32px;font-weight:800;letter-spacing:.13em;line-height:1;transform:skewX(-7deg)}
+    #main-navbar{background:linear-gradient(#080a0de8,#080a0daa 75%,transparent);border-top:2px solid #ff6848}
+    .nav-tabs{display:flex;align-items:center;gap:4px;padding:4px;border:1px solid #ffffff20;background:#0d1016d9;border-radius:4px}
+    .nav-tabs .nav-mode-btn{border-radius:2px}
+    .auto-hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:clamp(72px,12vh,130px) clamp(24px,5.2vw,90px) clamp(132px,19vh,200px);overflow:hidden}
+    .hero-copy{width:39%;max-width:570px;position:relative;z-index:2;text-shadow:0 6px 40px #000b}
+    .hero-eyebrow{display:flex;align-items:center;gap:.65rem;font-size:13px;font-weight:700;letter-spacing:.15em;color:#d0d5da;white-space:nowrap;margin-bottom:18px}
+    .hero-slash{color:var(--accent)}
+    .hero-copy h1{font-family:'Barlow Condensed','Arial Narrow',Impact,sans-serif;font-style:italic;font-weight:800;font-size:clamp(64px,7vw,126px);line-height:.83;letter-spacing:-.02em;color:#f5f5f2;transform:skewX(-4deg);margin:0 0 20px}
+    .hero-copy h1 em{font-style:inherit;color:var(--accent)}
+    .hero-description{font-size:clamp(15px,1.35vw,19px);color:#c3c6cb;max-width:300px;line-height:1.55}
+    .hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:24px}
+    .auto-primary,.auto-secondary{display:inline-flex;align-items:center;justify-content:center;gap:12px;padding:15px 20px;font-size:13px;font-weight:700;letter-spacing:.065em;text-transform:uppercase;min-height:48px;transition:background .22s,transform .22s;border-radius:3px}
+    .auto-primary{background:var(--accent);color:#0a0c11;border:1px solid var(--accent)}
+    .auto-primary:hover{background:#ffa188;transform:translateY(-2px)}
+    .auto-primary svg,.auto-secondary svg{width:17px;height:17px}
+    .auto-secondary{background:#0b0e13bb;color:#f4f4f4;border:1px solid #ffffff35}
+    .auto-secondary:hover{background:#20252d;border-color:#aaa}
+    .hero-bottom{position:absolute;left:5.2vw;right:5.2vw;bottom:32px;display:flex;align-items:end;justify-content:space-between;gap:16px;border-top:1px solid #ffffff24;padding-top:17px}
+    .hero-specs{display:flex;gap:clamp(18px,3vw,54px);align-items:end}
+    .hero-specs>div{min-width:80px}
+    .hero-specs p{font-size:11px;font-weight:600;letter-spacing:.1em;color:#a8afb9;margin-bottom:3px}
+    .hero-specs strong{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:clamp(30px,3.8vw,52px);font-weight:700;line-height:.92;letter-spacing:.015em}
+    .hero-specs small{font-size:12px;color:var(--accent);font-weight:600}
+    .hero-scroll{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.13em;color:#bac2ca;white-space:nowrap}
+    .hero-scroll svg{height:20px;width:20px;color:var(--accent)}
+    .hero-vehicle-caption{position:absolute;right:5.2vw;top:15vh;font:600 11px 'Barlow',sans-serif;color:#c4cbd0;letter-spacing:.12em;display:flex;align-items:center;gap:8px}
+    .live-dot{height:6px;width:6px;border-radius:50%;background:#71ddab;box-shadow:0 0 12px #71ddab}
+    .hero-caption-divider{height:12px;width:1px;background:#ffffff33;margin:0 4px}
+    .hero-replay{position:absolute;right:5.2vw;bottom:145px;display:flex;align-items:center;gap:8px;padding:10px 12px;background:#0a0d11b5;border:1px solid #ffffff30;color:#eee;font-size:12px;border-radius:3px}
+    .hero-replay svg{width:14px;height:14px}
+    .hero-credit{position:absolute;bottom:9px;left:5.2vw;color:#939ba6;font-size:10px;letter-spacing:.035em}
+    .car-loader{position:fixed;z-index:45;right:24px;bottom:116px;width:270px;padding:13px 15px;background:#10141bed;border:1px solid #ffffff30;border-left:3px solid var(--accent);border-radius:3px;box-shadow:0 12px 40px #0008;transition:opacity .45s}
+    .loader-brand{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:700;letter-spacing:.12em}
+    .loader-brand .race-mark{width:17px;height:11px}
+    .loader-meta{display:flex;justify-content:space-between;font-size:11px;color:#c3c7c9;margin:10px 0 6px;gap:5px}
+    .loader-track{height:4px;background:#fff2}
+    #intro-bar{height:100%;width:0;background:var(--accent);transition:width .2s}
+    .loader-skip{font-size:12px;color:#b9c2c9;margin-top:8px;text-decoration:underline}
+    .model-error{position:fixed;z-index:60;left:50%;top:50%;transform:translate(-50%,-50%);background:#121820;box-shadow:0 20px 70px #000a;border:1px solid #ff6848;padding:22px;border-radius:5px;width:min(90vw,340px)}
+    .model-error p{margin:8px 0 14px;color:#c9cdd3}
+    .model-error button{background:var(--accent);color:#050507;padding:10px 14px}
+    .scroll-chapter .glass-panel{border-radius:5px;border-left:3px solid var(--accent);backdrop-filter:blur(8px)}
+    [id^="td-touch"]{touch-action:none;user-select:none;-webkit-user-select:none}
+    #config-category-body{min-height:0;overscroll-behavior:contain}
+    #config-category-tabs{flex-shrink:0}
+    #vehicle-toolbar{overflow-x:auto;flex-wrap:nowrap;white-space:nowrap;scrollbar-width:none;bottom:24px}
+    #vehicle-toolbar>*{flex-shrink:0}
+    #luxe-canvas{display:block;width:100%;height:100%}
+    body[data-mode="hero"] #luxe-canvas{touch-action:pan-y!important} body[data-mode="hero"] #webgl-stage{touch-action:pan-y!important}
+    @media(min-width:1024px){
+      #configurator-panel{height:auto!important;top:88px!important}
+    }
+    @media(max-width:1023px){
+      .nav-tabs{display:none}
+      .hero-copy{width:100%;max-width:none;position:absolute;left:24px;right:20px;top:calc(82px + var(--safe-top))}
+      .auto-hero{padding:0;display:block;min-height:100svh}
+      .hero-copy h1{font-size:clamp(48px,10.5vw,81px);line-height:.87;margin:0 0 10px}
+      .hero-copy h1 br:nth-of-type(2){display:none}
+      .hero-eyebrow{font-size:11px;margin-bottom:10px}
+      .hero-copy h1 em{margin-right:.12em}
+      .hero-description{font-size:14px;max-width:300px}
+      .hero-actions{margin-top:12px;gap:8px}
+      .auto-primary,.auto-secondary{min-height:39px;padding:10px 12px;font-size:11px}
+      .hero-vehicle-caption{top:auto;bottom:126px;left:18px;right:auto;font-size:10px}
+      .hero-replay{right:18px;bottom:118px;padding:7px 8px}
+      .hero-replay span{display:none}
+      .hero-bottom{left:18px;right:18px;bottom:max(28px,var(--safe-bottom));padding-top:12px}
+      .hero-specs{width:100%;gap:10px;justify-content:space-between}
+      .hero-specs>div{min-width:0}
+      .hero-specs strong{font-size:32px}
+      .hero-specs small{font-size:10px}
+      .hero-specs p{font-size:9px;white-space:nowrap}
+      .hero-scroll{display:none}
+      .hero-credit{left:18px;right:15px;bottom:6px;font-size:9px}
+      .car-loader{right:16px;bottom:120px;width:min(270px,calc(100vw - 32px))}
+      #configurator-panel.sheet-collapsed{height:60px!important}
+      #configurator-panel.sheet-collapsed #config-category-tabs,#configurator-panel.sheet-collapsed #config-category-body,#configurator-panel.sheet-collapsed>div:last-child{display:none}
+      #configurator-panel.sheet-half{height:38svh!important}
+      #configurator-panel.sheet-expanded{height:64svh!important}
+      #vehicle-toolbar{bottom:calc(38svh + 8px);max-width:calc(100vw - 24px)}
+      body[data-sheet="collapsed"] #vehicle-toolbar{bottom:calc(68px + var(--safe-bottom))}
+      body[data-sheet="expanded"] #vehicle-toolbar{bottom:calc(64svh + 8px)}
+      #drive-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+      #drive-hud{grid-row:1;grid-column:1/-1;width:max-content;max-width:100%;padding:8px 15px;gap:14px}
+      #drive-controls>div:first-child{grid-row:2;grid-column:1;gap:8px}
+      #drive-controls>div:last-child{grid-row:2;grid-column:2;justify-content:end;gap:8px}
+      #drive-controls [id^="td-touch"]{width:clamp(46px,15vw,64px);height:58px}
+      #drive-top{gap:6px;left:10px;right:10px}
+      #drive-top .micro-label{font-size:10px;letter-spacing:.06em}
+      #drive-top button{font-size:10px;padding:8px}
+      #view-engineering>div:first-child{max-width:calc(100vw - 32px)}
+      #view-engineering>div:first-child p:last-child{display:none}
+      #view-engineering #eng-inspector-card{max-width:calc(100vw - 32px);width:280px}
+      .scroll-chapter{min-height:85svh;align-items:end;padding-bottom:15vh}
+      #view-performance{padding-top:84px}
+    }
+    @media(max-width:360px){
+      #nav-brand{gap:5px} .brand-word{font-size:25px} #nav-brand .race-mark{width:20px;height:15px}
+      #main-navbar>div:first-child{padding-left:12px;padding-right:12px}
+      #btn-open-summary{padding:7px} #btn-open-summary svg{display:none}
+      .hero-copy{left:18px;top:74px}.hero-copy h1{font-size:46px}.hero-description{font-size:13px}
+      .hero-specs strong{font-size:27px}
+    }
+    @media(max-height:550px) and (max-width:1023px){
+      .hero-copy{top:68px;width:40%;left:18px}.hero-copy h1{font-size:40px}.hero-copy h1 br:nth-of-type(2){display:initial}
+      .hero-description{display:none}.hero-actions{margin-top:8px}
+      .hero-bottom{bottom:18px;left:18px;right:18px;padding-top:6px}.hero-specs strong{font-size:24px}
+      .hero-vehicle-caption{right:18px;left:auto;top:68px;bottom:auto}.hero-replay{bottom:80px}
+      .hero-credit{display:none}
+    }
+    @media(prefers-reduced-motion:reduce){.hero-copy h1,.hero-copy,.hero-actions{animation:none!important}}
+
+  </style>
+</head>
+<body class="bg-obsidian-950 text-silver-100 selection:bg-champagne-400/30 selection:text-champagne-200">
+
+  <!-- ===================================================================== -->
+  <!-- FIXED 3D WEBGL CANVAS STAGE                                           -->
+  <!-- ===================================================================== -->
+  <div id="vehicle-poster" aria-hidden="true"></div>
+  <div id="webgl-stage" class="fixed inset-0 z-0 w-full h-full canvas-touch-lock">
+    <canvas id="luxe-canvas" class="block w-full h-full outline-none"></canvas>
+    <!-- Engineering 3D Projected Annotations Layer -->
+    <div id="engineering-pins-layer" class="pointer-events-none fixed inset-0 z-10 hidden overflow-hidden"></div>
+  </div>
+
+  <!-- The website stays visually available when WebGL is unavailable. -->
+  <div id="webgl-fallback" hidden role="status" class="webgl-notice">
+    <strong>Static preview</strong><span>3D is unavailable on this device. Open in a WebGL-enabled browser to configure and drive.</span>
+  </div>
+  <!-- ===================================================================== -->
+  <!-- CINEMATIC OPENING SEQUENCE                                            -->
+  <!-- ===================================================================== -->
+  <div id="cinematic-intro" role="status" class="car-loader">
+    <div id="intro-wordmark" class="loader-brand"><span class="race-mark"></span> VEHICLE SYSTEMS</div>
+    <div id="intro-loader">
+      <div class="loader-meta"><span id="intro-status">Connecting to vehicle</span><span id="intro-percent">0%</span></div>
+      <div class="loader-track"><div id="intro-bar"></div></div>
+    </div>
+    <button id="btn-skip-intro" class="loader-skip" type="button">Dismiss</button>
+    <button id="btn-intro-ignite" type="button" class="hidden">Rev engine</button>
+  </div>
+  <div id="model-error" role="alert" hidden class="model-error"><strong>Vehicle could not load.</strong><p>Reload to retry the local 3D asset.</p><button onclick="location.reload()">Reload vehicle</button></div>
+
+  <!-- ===================================================================== -->
+  <!-- TOP NAVIGATION BAR                                                    -->
+  <!-- ===================================================================== -->
+  <header id="main-navbar" class="fixed top-0 left-0 right-0 z-30 transition-all duration-500" style="padding-top: var(--safe-top);">
+    <div class="mx-auto flex h-16 sm:h-20 max-w-[1600px] items-center justify-between px-4 sm:px-8">
+      <!-- Brand -->
+      <button id="nav-brand" class="flex items-center gap-3 text-left group" aria-label="LUXE Home">
+        <span class="race-mark" aria-hidden="true"></span><span class="brand-word">LUXE</span>
+        <span class="hidden xl:inline-block h-4 w-[1px] bg-white/15"></span>
+        <span class="hidden xl:inline-block micro-label text-silver-400">Beyond Driving</span>
+      </button>
+
+      <!-- Desktop Mode Tabs -->
+      <nav class="hidden lg:flex items-center gap-1 nav-tabs" aria-label="Primary Navigation">
+        <button data-mode="hero" class="nav-mode-btn rounded-full px-4 py-1.5 text-xs tracking-wider uppercase transition-all">Overview</button>
+        <button data-mode="configurator" class="nav-mode-btn rounded-full px-4 py-1.5 text-xs tracking-wider uppercase transition-all">Configure</button>
+        <button data-mode="engineering" class="nav-mode-btn rounded-full px-4 py-1.5 text-xs tracking-wider uppercase transition-all">Engineering</button>
+        <button data-mode="performance" class="nav-mode-btn rounded-full px-4 py-1.5 text-xs tracking-wider uppercase transition-all">Performance</button>
+        <button data-mode="test-drive" class="nav-mode-btn rounded-full px-4 py-1.5 text-xs tracking-wider uppercase transition-all">Test Drive</button>
+        <button data-mode="photography" class="nav-mode-btn rounded-full px-4 py-1.5 text-xs tracking-wider uppercase transition-all">Studio Photo</button>
+      </nav>
+
+      <!-- Right Actions: Price + Audio + Summary + Mobile Menu -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="btn-audio-mute" class="glass-pill flex h-9 w-9 items-center justify-center rounded-full text-silver-300 hover:text-champagne-300 transition-colors" aria-label="Toggle Audio Mute" title="Toggle Audio">
+          <i id="icon-audio" data-lucide="volume-x" class="w-4 h-4"></i>
+        </button>
+
+        <button id="btn-open-summary" class="glass-pill flex items-center gap-2.5 rounded-full px-3.5 sm:px-4 py-2 hover:border-champagne-400/50 transition-all" aria-label="Open Configuration Summary">
+          <span class="hidden sm:inline text-[10px] tracking-[0.2em] uppercase text-silver-400">Total</span>
+          <span id="nav-price" class="font-mono text-xs sm:text-sm font-medium text-champagne-300">€255.200</span>
+          <i data-lucide="file-text" class="w-3.5 h-3.5 text-champagne-400"></i>
+        </button>
+
+        <button id="btn-mobile-menu" class="lg:hidden glass-pill flex h-9 w-9 items-center justify-center rounded-full text-silver-200" aria-label="Open Navigation Menu">
+          <i data-lucide="menu" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-nav-drawer" class="hidden lg:hidden mx-4 mt-1 glass-panel rounded-2xl p-3">
+      <div class="grid grid-cols-2 gap-2">
+        <button data-mode="hero" class="nav-mode-btn rounded-xl px-3 py-2.5 text-xs tracking-wider uppercase text-center">Overview</button>
+        <button data-mode="configurator" class="nav-mode-btn rounded-xl px-3 py-2.5 text-xs tracking-wider uppercase text-center">Configure</button>
+        <button data-mode="engineering" class="nav-mode-btn rounded-xl px-3 py-2.5 text-xs tracking-wider uppercase text-center">Engineering</button>
+        <button data-mode="performance" class="nav-mode-btn rounded-xl px-3 py-2.5 text-xs tracking-wider uppercase text-center">Performance</button>
+        <button data-mode="test-drive" class="nav-mode-btn rounded-xl px-3 py-2.5 text-xs tracking-wider uppercase text-center">Test Drive</button>
+        <button data-mode="photography" class="nav-mode-btn rounded-xl px-3 py-2.5 text-xs tracking-wider uppercase text-center">Studio Photo</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MODE 1: IMMERSIVE HOMEPAGE (HERO + SCROLL-DRIVEN CHAPTERS)            -->
+  <!-- ===================================================================== -->
+  <main id="view-hero" class="relative z-10 pointer-events-none">
+    <section id="automotive-hero" class="auto-hero">
+      <div class="hero-copy">
+        <p class="hero-eyebrow"><span class="race-mark tiny"></span> LUXE GT <span class="hero-slash">/</span> CONCEPT SERIES</p>
+        <h1>BUILT TO<br><em>BREAK</em><br>LIMITS.</h1>
+        <p class="hero-description">A machine shaped by speed. Yours to configure, explore and drive.</p>
+        <div class="hero-actions pointer-events-auto">
+          <button id="hero-cta-configure" class="auto-primary">Build your GT <i data-lucide="chevron-right"></i></button>
+          <button id="hero-cta-performance" class="auto-secondary">Performance</button>
+        </div>
+      </div>
+      <div class="hero-vehicle-caption"><span class="live-dot"></span> <span>LIVE 3D</span><span class="hero-caption-divider"></span> <span>DRAG TO ORBIT</span></div>
+      <button id="hero-btn-replay" class="pointer-events-auto hero-replay" title="Replay cinematic reveal" aria-label="Replay cinematic reveal"><i data-lucide="play"></i> <span>Replay reveal</span></button>
+      <div class="hero-bottom">
+        <div class="hero-specs">
+          <div><p>POWER</p><strong id="hero-spec-hp">740</strong><small> HP</small></div>
+          <div><p>TORQUE</p><strong id="hero-spec-tq">780</strong><small> Nm</small></div>
+          <div><p>0–100 KM/H</p><strong id="hero-spec-0100">2.8</strong><small> S</small></div>
+          <div><p>TOP SPEED</p><strong id="hero-spec-top">338</strong><small> km/h</small></div>
+        </div>
+        <div class="hero-scroll"><i data-lucide="mouse"></i><span>SCROLL TO EXPLORE</span></div>
+      </div>
+      <div class="hero-credit">Independent concept · Ferrari 458 Italia reference model · Fictional specifications</div>
+    </section>
+
+    <!-- Scroll-Driven Storytelling Chapters -->
+    <div id="hero-scroll-chapters">
+      <section class="scroll-chapter min-h-[85svh] flex items-center px-5 sm:px-10 lg:px-16">
+        <div class="glass-panel max-w-md rounded-2xl p-6 sm:p-8">
+          <p class="micro-label text-champagne-400 mb-2">Front Aerodynamics</p>
+          <h2 class="editorial-title text-3xl sm:text-5xl text-silver-100 mb-3">Sculpted by Wind</h2>
+          <p class="text-sm text-silver-300 leading-relaxed">
+            Every intake channels high-velocity air directly across carbon-ceramic rotors and underfloor venturi tunnels, generating 410 kg of balanced downforce at 280 km/h.
+          </p>
+        </div>
+      </section>
+
+      <section class="scroll-chapter min-h-[85svh] flex items-center justify-end px-5 sm:px-10 lg:px-16">
+        <div class="glass-panel max-w-md rounded-2xl p-6 sm:p-8">
+          <p class="micro-label text-champagne-400 mb-2">Side Silhouette</p>
+          <h2 class="editorial-title text-3xl sm:text-5xl text-silver-100 mb-3">Mid-Engine Poise</h2>
+          <p class="text-sm text-silver-300 leading-relaxed">
+            A 43:57 front-to-rear mass distribution wraps a dry-sump 5.2L twin-turbocharged V10 inside an ultra-rigid aluminium-carbon monocoque.
+          </p>
+        </div>
+      </section>
+
+      <section class="scroll-chapter min-h-[85svh] flex items-center px-5 sm:px-10 lg:px-16 pb-20">
+        <div class="glass-panel max-w-md rounded-2xl p-6 sm:p-8 pointer-events-auto">
+          <p class="micro-label text-champagne-400 mb-2">Personal Configuration</p>
+          <h2 class="editorial-title text-3xl sm:text-5xl text-silver-100 mb-3">Make it yours</h2>
+          <p class="text-sm text-silver-300 leading-relaxed mb-6">
+            Specify multi-coat pearlescent finishes, forged monoblock wheels, custom leather and interior finishes—then take your build onto our virtual circuit.
+          </p>
+          <div class="flex flex-wrap gap-3">
+            <button id="chapter-cta-configure" class="rounded-full bg-champagne-400 px-6 py-3 text-xs font-semibold tracking-[0.18em] uppercase text-obsidian-950 hover:bg-champagne-300 transition-colors">
+              Open Configurator
+            </button>
+            <button id="chapter-cta-drive" class="glass-pill rounded-full px-6 py-3 text-xs tracking-[0.18em] uppercase text-silver-100 hover:border-champagne-400/50 transition-colors">
+              Virtual Test Drive
+            </button>
+          </div>
+          <p class="mt-5 text-[10px] text-silver-500">
+            3D vehicle: Ferrari 458 Italia by <a href="https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6" target="_blank" rel="noopener noreferrer">vicent091036</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
+          </p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODE 2: ADVANCED CAR CONFIGURATOR                                     -->
+  <!-- ===================================================================== -->
+  <div id="view-configurator" class="hidden fixed inset-0 z-20 pointer-events-none">
+    <!-- Floating Camera Presets Bar (Top Left / Center) -->
+    <div class="pointer-events-auto fixed top-[4.5rem] sm:top-[5.25rem] left-3 right-3 lg:left-6 lg:right-[388px] flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1" style="top: calc(4.25rem + var(--safe-top));">
+      <div id="camera-preset-bar" class="flex items-center gap-1.5 mx-auto lg:mx-0"></div>
+    </div>
+
+    <!-- Floating Vehicle & Environment Controls Toolbar -->
+    <div id="vehicle-toolbar" class="pointer-events-auto fixed left-3 lg:left-6 bottom-[84px] lg:bottom-6 flex flex-wrap items-center gap-1.5 max-w-[calc(100vw-24px)] lg:max-w-[calc(100vw-420px)]">
+      <!-- Populated by JS -->
+    </div>
+
+    <!-- Desktop Right Panel & Mobile 3-Snap Collapsible Bottom Sheet -->
+    <aside id="configurator-panel" class="pointer-events-auto glass-panel fixed bottom-0 left-0 right-0 lg:left-auto lg:top-20 lg:bottom-5 lg:right-5 lg:w-[364px] rounded-t-3xl lg:rounded-3xl flex flex-col transition-[height] duration-300 ease-out sheet-half lg:h-auto" style="padding-bottom: var(--safe-bottom);">
+      <!-- Mobile Sheet Handle -->
+      <div id="mobile-sheet-handle" role="button" tabindex="0" aria-label="Change configurator panel size" class="lg:hidden flex flex-col items-center pt-2.5 pb-2 px-4 cursor-pointer border-b border-white/5">
+        <div class="h-1 w-10 rounded-full bg-silver-500/60 mb-2"></div>
+        <div class="w-full flex items-center justify-between">
+          <span id="mobile-sheet-title" class="micro-label text-champagne-300">Configure · Paint</span>
+          <span id="mobile-sheet-state-label" class="text-[11px] text-silver-400">Tap to minimize</span>
+        </div>
+      </div>
+
+      <!-- Category Tabs -->
+      <div id="config-category-tabs" class="flex items-center gap-1 overflow-x-auto no-scrollbar px-3 py-2.5 border-b border-white/10">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Dynamic Category Content -->
+      <div id="config-category-body" class="flex-1 overflow-y-auto luxe-scroll p-4 space-y-5">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Panel Footer: Live Price & Summary CTA -->
+      <div class="border-t border-white/10 px-4 py-3 flex items-center justify-between bg-obsidian-950/60 rounded-b-3xl">
+        <div>
+          <p class="text-[10px] tracking-[0.2em] uppercase text-silver-400">Configured Price</p>
+          <p id="panel-price" class="font-mono text-lg font-medium text-champagne-300">€255.200</p>
+        </div>
+        <button id="panel-btn-summary" class="rounded-full bg-champagne-400 px-5 py-2.5 text-xs font-semibold tracking-[0.16em] uppercase text-obsidian-950 hover:bg-champagne-300 transition-colors">
+          Summary
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODE 3: ENGINEERING MODE (EXPLODED VIEW)                              -->
+  <!-- ===================================================================== -->
+  <div id="view-engineering" class="hidden fixed inset-0 z-20 pointer-events-none">
+    <!-- Top Left Header -->
+    <div class="pointer-events-auto fixed top-20 left-4 sm:left-8 max-w-sm glass-panel rounded-2xl p-4 sm:p-5" style="top: calc(4.75rem + var(--safe-top));">
+      <p class="micro-label text-champagne-400 mb-1">Engineering Mode</p>
+      <h2 class="editorial-title text-2xl sm:text-3xl text-silver-100">Exploded Architecture</h2>
+      <p class="mt-1.5 text-xs text-silver-400 leading-relaxed">
+        Inspect genuine vehicle sub-assemblies. Tap any glowing telemetry pin to examine component engineering specs.
+      </p>
+    </div>
+
+    <!-- Selected Component Inspection Card -->
+    <div id="eng-inspector-card" class="hidden pointer-events-auto fixed top-20 right-4 sm:right-8 w-72 sm:w-80 glass-panel rounded-2xl p-5" style="top: calc(4.75rem + var(--safe-top));">
+      <div class="flex items-start justify-between gap-2 mb-2">
+        <div>
+          <p id="eng-part-cat" class="micro-label text-champagne-400">Chassis</p>
+          <h3 id="eng-part-title" class="editorial-title text-2xl text-silver-100 mt-0.5">Monocoque Body</h3>
+        </div>
+        <button id="eng-close-card" class="text-silver-400 hover:text-silver-100 p-1" aria-label="Close Inspector">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p id="eng-part-desc" class="text-xs text-silver-300 leading-relaxed mb-3"></p>
+      <div id="eng-part-specs" class="rounded-xl bg-white/5 px-3 py-2 font-mono text-[11px] text-champagne-300"></div>
+    </div>
+
+    <!-- Bottom Explode Slider Controls -->
+    <div class="pointer-events-auto fixed bottom-5 left-1/2 -translate-x-1/2 w-[92vw] max-w-lg glass-panel rounded-2xl px-5 py-4" style="bottom: calc(1.25rem + var(--safe-bottom));">
+      <div class="flex items-center justify-between mb-2.5">
+        <span class="micro-label text-silver-300">Assembly Separation</span>
+        <span id="eng-percent-label" class="font-mono text-xs text-champagne-300">75%</span>
+      </div>
+      <input id="eng-explode-slider" type="range" min="0" max="100" value="75" class="w-full accent-[#c8a97e] cursor-pointer" aria-label="Exploded View Separation Percentage" />
+      <div class="mt-3 flex items-center justify-between gap-2">
+        <button id="eng-btn-toggle" class="rounded-full bg-champagne-400 px-4 py-2 text-xs font-semibold tracking-wider uppercase text-obsidian-950 hover:bg-champagne-300 transition-colors">
+          Reassemble
+        </button>
+        <button id="eng-btn-exit" class="glass-pill rounded-full px-4 py-2 text-xs tracking-wider uppercase text-silver-200 hover:border-champagne-400/50 transition-colors">
+          Exit Engineering
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODE 4: PERFORMANCE EXPERIENCE                                        -->
+  <!-- ===================================================================== -->
+  <div id="view-performance" class="hidden relative z-20 min-h-screen pt-24 pb-16 px-4 sm:px-8 lg:px-14 pointer-events-none">
+    <div class="mx-auto max-w-6xl space-y-6 pointer-events-auto">
+      <!-- Top Row: Headline & Launch Control -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div class="lg:col-span-7 glass-panel rounded-3xl p-6 sm:p-8 flex flex-col justify-between">
+          <div>
+            <p class="micro-label text-champagne-400 mb-2">Performance Telemetry · <span id="perf-pkg-name">Sport Package</span></p>
+            <h2 class="editorial-title text-4xl sm:text-6xl text-silver-100">Relentless Precision.</h2>
+            <p class="mt-3 text-sm text-silver-300 max-w-xl leading-relaxed">
+              Synchronized in real time with your configured Performance Package and wheel weight savings. Engage Launch Control to experience full-throttle acceleration telemetry with procedural V10 acoustics.
+            </p>
+          </div>
+
+          <div class="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-4 pt-5 border-t border-white/10">
+            <div>
+              <p class="text-[10px] tracking-[0.2em] uppercase text-silver-400">Horsepower</p>
+              <p class="font-mono text-2xl text-silver-100 mt-1"><span id="perf-hp">775</span> <span class="text-xs text-champagne-400">HP</span></p>
+            </div>
+            <div>
+              <p class="text-[10px] tracking-[0.2em] uppercase text-silver-400">Torque</p>
+              <p class="font-mono text-2xl text-silver-100 mt-1"><span id="perf-tq">820</span> <span class="text-xs text-champagne-400">Nm</span></p>
+            </div>
+            <div>
+              <p class="text-[10px] tracking-[0.2em] uppercase text-silver-400">0–100 km/h</p>
+              <p class="font-mono text-2xl text-silver-100 mt-1"><span id="perf-0100">2.7</span> <span class="text-xs text-champagne-400">s</span></p>
+            </div>
+            <div>
+              <p class="text-[10px] tracking-[0.2em] uppercase text-silver-400">Top Speed</p>
+              <p class="font-mono text-2xl text-silver-100 mt-1"><span id="perf-top">344</span> <span class="text-xs text-champagne-400">km/h</span></p>
+            </div>
+            <div>
+              <p class="text-[10px] tracking-[0.2em] uppercase text-silver-400">Dry Weight</p>
+              <p class="font-mono text-2xl text-silver-100 mt-1"><span id="perf-weight">1440</span> <span class="text-xs text-champagne-400">kg</span></p>
+            </div>
+            <div>
+              <p class="text-[10px] tracking-[0.2em] uppercase text-silver-400">Power / Tonne</p>
+              <p class="font-mono text-2xl text-silver-100 mt-1"><span id="perf-ptw">538</span> <span class="text-xs text-champagne-400">HP/t</span></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Animated Radial Speedometer & Launch Simulator -->
+        <div class="lg:col-span-5 glass-panel rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-between text-center">
+          <div class="w-full flex items-center justify-between text-xs">
+            <span class="micro-label text-silver-400">Launch Telemetry</span>
+            <span id="launch-gear-badge" class="font-mono text-champagne-300 bg-champagne-400/15 px-2.5 py-0.5 rounded-full">GEAR N</span>
+          </div>
+
+          <div class="relative my-4 w-52 h-52 flex items-center justify-center">
+            <svg viewBox="0 0 200 200" class="w-full h-full -rotate-90">
+              <circle cx="100" cy="100" r="84" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10" stroke-dasharray="395 528" stroke-linecap="round" />
+              <circle id="perf-speed-arc" cx="100" cy="100" r="84" fill="none" stroke="#c8a97e" stroke-width="10" stroke-dasharray="0 528" stroke-linecap="round" class="transition-all duration-75" />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="launch-speed-val" class="font-mono text-5xl font-medium text-silver-100">0</span>
+              <span class="text-[10px] tracking-[0.24em] uppercase text-silver-400 mt-1">KM/H</span>
+              <span id="launch-rpm-val" class="font-mono text-xs text-champagne-400 mt-2">900 RPM</span>
+            </div>
+          </div>
+
+          <button id="btn-launch-sim" class="w-full rounded-full bg-champagne-400 py-3.5 text-xs font-semibold tracking-[0.2em] uppercase text-obsidian-950 hover:bg-champagne-300 transition-colors">
+            Engage 0–Top Speed Launch
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Row: CFD Airflow & Weight Distribution -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 glass-panel rounded-3xl p-6">
+          <div class="flex items-center justify-between mb-3">
+            <span class="micro-label text-champagne-400">CFD Aerodynamic Airflow</span>
+            <span class="font-mono text-xs text-silver-400">Cd 0.31 · 410 kg Downforce</span>
+          </div>
+          <svg viewBox="0 0 600 170" class="w-full h-36 sm:h-40">
+            <!-- Airflow Streamlines -->
+            <path d="M 10 120 C 110 120, 150 55, 290 46 C 410 38, 480 62, 590 48" fill="none" stroke="#c8a97e" stroke-width="1.8" class="cfd-stream" opacity="0.85" />
+            <path d="M 10 100 C 120 98, 165 38, 300 30 C 420 24, 490 44, 590 32" fill="none" stroke="#e3c89e" stroke-width="1.2" class="cfd-stream" opacity="0.55" />
+            <path d="M 10 138 C 140 138, 220 142, 390 142 C 470 142, 520 122, 590 112" fill="none" stroke="#94a3b8" stroke-width="1.4" class="cfd-stream" opacity="0.65" />
+            <!-- Minimalist Car Silhouette -->
+            <path d="M 125 130 L 145 104 Q 190 88 245 72 Q 305 56 385 68 L 465 86 L 485 104 L 478 130 L 432 130 A 22 22 0 0 0 388 130 L 218 130 A 22 22 0 0 0 174 130 Z" fill="rgba(255,255,255,0.06)" stroke="rgba(243,245,248,0.45)" stroke-width="1.5" />
+            <circle cx="196" cy="130" r="17" fill="none" stroke="#c8a97e" stroke-width="1.5" />
+            <circle cx="410" cy="130" r="17" fill="none" stroke="#c8a97e" stroke-width="1.5" />
+          </svg>
+        </div>
+
+        <div class="lg:col-span-5 glass-panel rounded-3xl p-6 flex flex-col justify-between">
+          <div>
+            <p class="micro-label text-champagne-400 mb-2">Powertrain &amp; Balance</p>
+            <p class="font-mono text-sm text-silver-100">5.2L Twin-Turbocharged V10</p>
+            <p class="text-xs text-silver-400 mt-1">7-Speed Dual-Clutch · Dry-Sump Lubrication · 9,000 RPM Redline</p>
+          </div>
+          <div class="mt-5">
+            <div class="flex justify-between text-xs font-mono text-silver-300 mb-2">
+              <span>FRONT 43%</span>
+              <span>REAR 57%</span>
+            </div>
+            <div class="h-2.5 w-full rounded-full bg-white/10 overflow-hidden flex">
+              <div class="h-full w-[43%] bg-silver-400"></div>
+              <div class="h-full w-[57%] bg-champagne-400"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODE 5: VIRTUAL TEST DRIVE HUD                                        -->
+  <!-- ===================================================================== -->
+  <div id="view-test-drive" class="hidden fixed inset-0 z-20 pointer-events-none">
+    <!-- Top Controls Bar -->
+    <div id="drive-top" class="pointer-events-auto fixed top-20 left-4 right-4 flex items-center justify-between" style="top: calc(4.75rem + var(--safe-top));">
+      <div class="glass-pill rounded-full px-4 py-2 flex items-center gap-3">
+        <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="micro-label text-silver-200">LUXE Dusk Circuit</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="td-btn-camera" class="glass-pill rounded-full px-3.5 py-2 text-xs tracking-wider uppercase text-silver-200 hover:border-champagne-400/50 transition-colors">
+          Chase Cam
+        </button>
+        <button id="td-btn-reset" class="glass-pill rounded-full px-3.5 py-2 text-xs tracking-wider uppercase text-silver-200 hover:border-champagne-400/50 transition-colors">
+          Reset Car
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Telemetry & Multi-Touch Controls -->
+    <div id="drive-controls" class="fixed bottom-4 left-4 right-4 flex items-end justify-between gap-4" style="bottom: calc(1rem + var(--safe-bottom));">
+      <!-- Mobile Multi-Touch Steering Pads -->
+      <div class="pointer-events-auto flex lg:hidden items-center gap-2.5 canvas-touch-lock">
+        <button id="td-touch-left" class="glass-panel flex h-16 w-16 items-center justify-center rounded-2xl text-silver-100 active:bg-champagne-400/30 active:border-champagne-400" aria-label="Steer Left">
+          <i data-lucide="chevron-left" class="w-7 h-7"></i>
+        </button>
+        <button id="td-touch-right" class="glass-panel flex h-16 w-16 items-center justify-center rounded-2xl text-silver-100 active:bg-champagne-400/30 active:border-champagne-400" aria-label="Steer Right">
+          <i data-lucide="chevron-right" class="w-7 h-7"></i>
+        </button>
+      </div>
+
+      <!-- Center Speedometer HUD -->
+      <div id="drive-hud" class="glass-panel mx-auto rounded-2xl px-5 py-3.5 flex items-center gap-5">
+        <div class="text-center">
+          <p id="td-speed" class="font-mono text-3xl sm:text-4xl font-medium text-silver-100 leading-none">0</p>
+          <p class="text-[10px] tracking-[0.2em] uppercase text-silver-400 mt-1">KM/H</p>
+        </div>
+        <div class="h-9 w-[1px] bg-white/10"></div>
+        <div class="text-center">
+          <p id="td-gear" class="font-mono text-2xl text-champagne-300 leading-none">N</p>
+          <p class="text-[10px] tracking-[0.2em] uppercase text-silver-400 mt-1">GEAR</p>
+        </div>
+        <div class="hidden sm:block w-28">
+          <div class="flex justify-between text-[10px] font-mono text-silver-400 mb-1">
+            <span>RPM</span>
+            <span id="td-rpm">900</span>
+          </div>
+          <div class="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
+            <div id="td-rpm-bar" class="h-full w-[10%] bg-champagne-400 transition-all duration-75"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desktop Key Hint -->
+      <div class="hidden lg:flex glass-pill rounded-xl px-4 py-2.5 text-[11px] font-mono text-silver-400 items-center gap-3">
+        <span>W/↑ ACCEL</span>
+        <span>S/↓ BRAKE</span>
+        <span>A/D STEER</span>
+      </div>
+
+      <!-- Mobile Multi-Touch Pedal Pads -->
+      <div class="pointer-events-auto flex lg:hidden items-center gap-2.5 canvas-touch-lock">
+        <button id="td-touch-brake" class="glass-panel flex h-16 w-16 flex-col items-center justify-center rounded-2xl text-rose-300 active:bg-rose-500/30 active:border-rose-400" aria-label="Brake or Reverse">
+          <span class="text-[10px] font-semibold tracking-wider uppercase">BRAKE</span>
+        </button>
+        <button id="td-touch-gas" class="glass-panel flex h-20 w-16 flex-col items-center justify-center rounded-2xl border-champagne-400/40 text-champagne-300 active:bg-champagne-400/30" aria-label="Accelerate">
+          <span class="text-[10px] font-semibold tracking-wider uppercase">DRIVE</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODE 6: PHOTOGRAPHY MODE OVERLAY                                      -->
+  <!-- ===================================================================== -->
+  <div id="view-photography" class="hidden fixed inset-0 z-20 pointer-events-none">
+    <!-- Persistent Unhide Button when UI is hidden -->
+    <button id="photo-btn-unhide" class="hidden pointer-events-auto fixed bottom-6 right-6 glass-pill rounded-full p-3 text-silver-200 hover:text-champagne-300" aria-label="Show Photography Controls" title="Show Controls (H)">
+      <i data-lucide="eye" class="w-5 h-5"></i>
+    </button>
+
+    <div id="photo-controls-dock" class="pointer-events-auto fixed bottom-5 left-1/2 -translate-x-1/2 w-[94vw] max-w-2xl glass-panel rounded-3xl p-4 space-y-3" style="bottom: calc(1.25rem + var(--safe-bottom));">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <span class="micro-label text-champagne-400 mr-1">Lens</span>
+          <button data-fov="56" class="photo-lens-btn glass-pill rounded-full px-3 py-1 text-xs font-mono">24mm</button>
+          <button data-fov="42" class="photo-lens-btn glass-pill rounded-full px-3 py-1 text-xs font-mono">35mm</button>
+          <button data-fov="32" class="photo-lens-btn glass-pill rounded-full px-3 py-1 text-xs font-mono">50mm</button>
+          <button data-fov="22" class="photo-lens-btn glass-pill rounded-full px-3 py-1 text-xs font-mono">85mm</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="photo-btn-headlights" class="glass-pill rounded-full px-3 py-1.5 text-xs tracking-wider uppercase text-silver-200 hover:border-champagne-400/50">
+            Lights
+          </button>
+          <button id="photo-btn-hide" class="glass-pill rounded-full px-3 py-1.5 text-xs tracking-wider uppercase text-silver-200 hover:border-champagne-400/50" title="Hide UI (H)">
+            Hide UI
+          </button>
+          <button id="photo-btn-capture" class="rounded-full bg-champagne-400 px-4 py-1.5 text-xs font-semibold tracking-wider uppercase text-obsidian-950 hover:bg-champagne-300 flex items-center gap-1.5">
+            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+            <span>Capture PNG</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="photo-env-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 border-t border-white/10">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CONFIGURATION SUMMARY, SAVE & COMPARISON MODAL                        -->
+  <!-- ===================================================================== -->
+  <div id="summary-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-3 sm:p-6">
+    <div class="glass-panel w-full max-w-4xl max-h-[90vh] rounded-3xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-5 border-b border-white/10">
+        <div>
+          <p class="micro-label text-champagne-400">Bespoke Commission</p>
+          <h2 class="editorial-title text-3xl text-silver-100 mt-0.5">Your LUXE Configuration</h2>
+        </div>
+        <button id="summary-btn-close" class="glass-pill rounded-full p-2.5 text-silver-300 hover:text-silver-100" aria-label="Close Summary">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto luxe-scroll p-6 space-y-6">
+        <!-- Itemized Pricing -->
+        <div id="summary-line-items" class="divide-y divide-white/10 rounded-2xl border border-white/10 bg-obsidian-950/50 px-5"></div>
+
+        <!-- Total & Action Buttons -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-champagne-400/10 border border-champagne-400/25 p-5">
+          <div>
+            <p class="micro-label text-champagne-300">Total Configured Price (EUR)</p>
+            <p id="summary-total-price" class="font-mono text-3xl text-silver-100 mt-1">€255.200</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="sum-btn-save" class="rounded-full bg-champagne-400 px-4 py-2 text-xs font-semibold tracking-wider uppercase text-obsidian-950 hover:bg-champagne-300">Save Build</button>
+            <button id="sum-btn-share" class="glass-pill rounded-full px-4 py-2 text-xs tracking-wider uppercase text-silver-100 hover:border-champagne-400/50">Copy Share Link</button>
+            <button id="sum-btn-html" class="glass-pill rounded-full px-4 py-2 text-xs tracking-wider uppercase text-silver-100 hover:border-champagne-400/50">Download Spec</button>
+            <button id="sum-btn-snap" class="glass-pill rounded-full px-4 py-2 text-xs tracking-wider uppercase text-silver-100 hover:border-champagne-400/50">PNG Snapshot</button>
+            <button id="sum-btn-reset" class="glass-pill rounded-full px-4 py-2 text-xs tracking-wider uppercase text-rose-300 hover:border-rose-400/50">Reset</button>
+          </div>
+        </div>
+
+        <!-- Saved Builds Comparison -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="micro-label text-silver-300">Saved Builds &amp; Side-by-Side Comparison</h3>
+            <span id="saved-count-label" class="font-mono text-xs text-silver-500">0 saved</span>
+          </div>
+          <div id="saved-builds-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- Asset Attribution -->
+        <div class="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-silver-500">
+          <span>3D vehicle: <a href="https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6" target="_blank" rel="noopener noreferrer">Ferrari 458 Italia by vicent091036</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · adapted materials, wheels &amp; lighting. Independent concept; no manufacturer affiliation.</span>
+          <span>LUXE — Beyond Driving · WebGL PBR</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="luxe-toast" class="pointer-events-none fixed top-24 left-1/2 -translate-x-1/2 z-[60] glass-panel rounded-full px-5 py-2.5 text-xs tracking-wider uppercase text-champagne-200 opacity-0 -translate-y-2 transition-all duration-300">
+    Notification
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN APPLICATION & THREE.JS ENGINE                                    -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    try {
+    gsap.registerPlugin(ScrollTrigger);
+
+    // =========================================================================
+    // 1. CATALOG, PRICING & DATA DEFINITIONS
+    // =========================================================================
+    const BASE_PRICE = 248000;
+    const BASE_SPECS = { hp: 740, tq: 780, top: 338, zeroTo100: 2.8, weight: 1465 };
+
+    const PAINTS = [
+      { id: 'obsidian-black', name: 'Obsidian Black', hex: '#0d0e12', finish: 'metallic', price: 0 },
+      { id: 'arctic-white', name: 'Arctic White', hex: '#eceef2', finish: 'pearlescent', price: 2400 },
+      { id: 'racing-red', name: 'Racing Red', hex: '#a8131a', finish: 'glossy', price: 3800 },
+      { id: 'midnight-blue', name: 'Midnight Blue', hex: '#102442', finish: 'metallic', price: 3200 },
+      { id: 'british-racing-green', name: 'British Racing Green', hex: '#0f3628', finish: 'metallic', price: 4100 },
+      { id: 'champagne-gold', name: 'Champagne Gold', hex: '#c2a478', finish: 'pearlescent', price: 6800 },
+      { id: 'titanium-silver', name: 'Titanium Silver', hex: '#9ea5b0', finish: 'metallic', price: 2900 },
+      { id: 'matte-graphite', name: 'Matte Graphite', hex: '#383b42', finish: 'matte', price: 5400 },
+      { id: 'sunset-orange', name: 'Sunset Orange', hex: '#d94d1e', finish: 'pearlescent', price: 4900 },
+    ];
+
+    const FINISHES = [
+      { id: 'glossy', name: 'High Gloss', price: 0, metalness: 0.2, roughness: 0.14, clearcoat: 1.0, clearcoatRoughness: 0.05, iridescence: 0.0 },
+      { id: 'metallic', name: 'Liquid Metallic', price: 1800, metalness: 0.72, roughness: 0.22, clearcoat: 0.95, clearcoatRoughness: 0.08, iridescence: 0.1 },
+      { id: 'matte', name: 'Satin Matte', price: 3600, metalness: 0.36, roughness: 0.62, clearcoat: 0.1, clearcoatRoughness: 0.55, iridescence: 0.0 },
+      { id: 'pearlescent', name: 'Bespoke Pearl', price: 4800, metalness: 0.54, roughness: 0.18, clearcoat: 1.0, clearcoatRoughness: 0.04, iridescence: 0.72 },
+    ];
+
+    const WHEELS = [
+      { id: 'classic-sport', name: 'Classic Sport', size: '20" Multi-Spoke', weightDelta: 0, price: 0 },
+      { id: 'forged-performance', name: 'Forged Performance', size: '20" Y-Spoke Forged', weightDelta: -7, price: 4800 },
+      { id: 'carbon-aero', name: 'Carbon Aero', size: '20" Turbine Aero', weightDelta: -13, price: 11200 },
+      { id: 'diamond-cut', name: 'Diamond Cut', size: '21" CNC 10-Spoke', weightDelta: -3, price: 6400 },
+      { id: 'track-edition', name: 'Track Edition', size: '20" Center-Lock', weightDelta: -11, price: 8900 },
+    ];
+
+    const WHEEL_FINISHES = [
+      { id: 'silver', name: 'Brushed Silver', hex: '#d0d5dd', metalness: 0.92, roughness: 0.2, price: 0 },
+      { id: 'black', name: 'Satin Obsidian', hex: '#191b20', metalness: 0.55, roughness: 0.34, price: 1100 },
+      { id: 'bronze', name: 'Champagne Bronze', hex: '#a1845a', metalness: 0.86, roughness: 0.25, price: 1800 },
+      { id: 'graphite', name: 'Dark Graphite', hex: '#434854', metalness: 0.84, roughness: 0.26, price: 1400 },
+    ];
+
+    const CALIPERS = [
+      { id: 'red', name: 'Corsa Red', hex: '#c81d25', price: 0 },
+      { id: 'yellow', name: 'Ceramic Yellow', hex: '#e5b917', price: 950 },
+      { id: 'black', name: 'Anodized Black', hex: '#181a20', price: 650 },
+      { id: 'silver', name: 'Machined Silver', hex: '#bfc6d1', price: 650 },
+      { id: 'gold', name: 'Champagne Gold', hex: '#cca86e', price: 1450 },
+    ];
+
+    const INTERIORS = [
+      { id: 'black-leather', name: 'Obsidian Leather', hex: '#16171c', roughness: 0.58, price: 0 },
+      { id: 'cognac-leather', name: 'Cognac Brown', hex: '#6e4026', roughness: 0.54, price: 4200 },
+      { id: 'ivory-leather', name: 'Ivory Leather', hex: '#ded8cc', roughness: 0.52, price: 4600 },
+      { id: 'burgundy-leather', name: 'Burgundy Leather', hex: '#4f1621', roughness: 0.56, price: 4800 },
+      { id: 'alcantara-sport', name: 'Alcantara Sport', hex: '#1e2026', roughness: 0.88, price: 5900 },
+    ];
+
+    const STITCHING = [
+      { id: 'champagne', name: 'Champagne', hex: '#c8a97e', price: 850 },
+      { id: 'silver', name: 'Silver', hex: '#cfd4dc', price: 0 },
+      { id: 'crimson', name: 'Crimson', hex: '#b82128', price: 850 },
+      { id: 'obsidian', name: 'Tone-on-Tone', hex: '#23252c', price: 0 },
+    ];
+
+    const DASH_TRIMS = [
+      { id: 'matte-carbon', name: 'Matte Carbon', hex: '#1b1d22', roughness: 0.4, metalness: 0.35, price: 3400 },
+      { id: 'brushed-aluminium', name: 'Brushed Alu', hex: '#9ea5b0', roughness: 0.28, metalness: 0.88, price: 0 },
+      { id: 'piano-black', name: 'Piano Lacquer', hex: '#090a0d', roughness: 0.08, metalness: 0.1, price: 1600 },
+      { id: 'walnut', name: 'Open Walnut', hex: '#432d1f', roughness: 0.68, metalness: 0.06, price: 2400 },
+    ];
+
+    const SEAT_MATERIALS = [
+      { id: 'nappa-leather', name: 'Nappa Leather', roughnessDelta: 0, price: 0 },
+      { id: 'perforated-sport', name: 'Perforated Sport', roughnessDelta: 0.08, price: 1900 },
+      { id: 'alcantara-race', name: 'Race Alcantara', roughnessDelta: 0.28, price: 4200 },
+    ];
+
+    const AMBIENT_LIGHTS = [
+      { id: 'champagne', name: 'Champagne', hex: '#e8c48e', price: 0 },
+      { id: 'ice-white', name: 'Ice White', hex: '#e6f0ff', price: 0 },
+      { id: 'amber', name: 'Sunset Amber', hex: '#eb8438', price: 650 },
+      { id: 'cobalt', name: 'Cobalt Blue', hex: '#3d74e8', price: 650 },
+      { id: 'off', name: 'Stealth Off', hex: '#111216', price: 0 },
+    ];
+
+    const PACKAGES = [
+      { id: 'standard', name: 'Standard GT', price: 0, hp: 0, tq: 0, top: 0, z100: 0, weight: 0, included: [], desc: 'Adaptive magnetic dampers & carbon-ceramic brakes.' },
+      { id: 'sport', name: 'Sport', price: 18500, hp: 35, tq: 40, top: 6, z100: -0.1, weight: -18, included: [], desc: 'Simulated sport performance tune.' },
+      { id: 'track', name: 'Track', price: 34000, hp: 65, tq: 70, top: 12, z100: -0.2, weight: -42, included: [], desc: 'Simulated track performance tune.' },
+      { id: 'carbon-performance', name: 'Carbon Performance', price: 52000, hp: 90, tq: 95, top: 17, z100: -0.3, weight: -74, included: [], desc: 'Simulated carbon performance tune.' },
+    ];
+
+    const ACCESSORIES = [
+      { id: 'carbon-mirrors', name: 'Carbon Trim & Mirrors', price: 2600, weight: -1, desc: 'Satin carbon weave exterior trim & mirrors.' },
+      { id: 'tinted-windows', name: 'Privacy Tinted Windows', price: 1600, weight: 0, desc: 'Infrared-rejecting dark privacy glass.' },
+    ];
+
+    const CAMERA_PRESETS = [
+      { id: 'three-quarter', label: '3/4 Hero', pos: [4.4, 1.55, 4.7], target: [0, 0.56, 0], fov: 36, mobileMult: 1.42 },
+      { id: 'front', label: 'Front', pos: [0, 1.12, 5.2], target: [0, 0.56, 0.2], fov: 34, mobileMult: 1.45 },
+      { id: 'rear', label: 'Rear', pos: [0.35, 1.22, -5.1], target: [0, 0.6, -0.2], fov: 35, mobileMult: 1.45 },
+      { id: 'side', label: 'Side Profile', pos: [5.9, 1.15, 0.05], target: [0, 0.58, 0], fov: 32, mobileMult: 1.5 },
+      { id: 'top', label: 'Top View', pos: [0.1, 6.5, 0.35], target: [0, 0.2, 0], fov: 36, mobileMult: 1.38 },
+      { id: 'wheel', label: 'Wheel', pos: [2.35, 0.58, 1.85], target: [0.85, 0.35, 1.32], fov: 30, mobileMult: 1.25 },
+      { id: 'interior', label: 'Cockpit', pos: [0.58, 1.14, 0.42], target: [-0.22, 0.78, 0.52], fov: 52, mobileMult: 1.12 },
+      { id: 'driver', label: "Driver's View", pos: [-0.34, 1.04, -0.14], target: [-0.34, 0.9, 1.45], fov: 56, mobileMult: 1.05 },
+      { id: 'headlight', label: 'Headlight', pos: [1.85, 0.84, 3.15], target: [0.66, 0.58, 1.85], fov: 30, mobileMult: 1.25 },
+      { id: 'engine', label: 'Engine Deck', pos: [1.4, 1.85, -2.45], target: [0, 0.78, -1.05], fov: 34, mobileMult: 1.3 },
+    ];
+
+    const CATEGORY_CAMERA = {
+      paint: 'three-quarter',
+      wheels: 'wheel',
+      calipers: 'wheel',
+      interior: 'interior',
+      performance: 'rear',
+      accessories: 'three-quarter',
+    };
+
+    const ENVIRONMENTS = [
+      { id: 'dark-showroom', name: 'Dark Showroom', dayNight: false, defaultTime: 'night' },
+      { id: 'white-studio', name: 'White Studio', dayNight: false, defaultTime: 'day' },
+      { id: 'underground-garage', name: 'Underground Garage', dayNight: true, defaultTime: 'night' },
+      { id: 'sunset-desert', name: 'Sunset Desert', dayNight: true, defaultTime: 'day' },
+      { id: 'mountain-road', name: 'Mountain Road', dayNight: true, defaultTime: 'day' },
+    ];
+
+    const DEFAULT_CONFIG = {
+      paintId: 'racing-red',
+      paintFinish: 'glossy',
+      wheelId: 'classic-sport',
+      wheelFinishId: 'silver',
+      caliperId: 'red',
+      interiorId: 'black-leather',
+      stitchingId: 'champagne',
+      dashboardTrimId: 'matte-carbon',
+      seatMaterialId: 'nappa-leather',
+      ambientLightingId: 'champagne',
+      performancePackageId: 'standard',
+      accessories: [],
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE & PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY_CFG = 'luxe_v3_config';
+    const STORAGE_KEY_SAVED = 'luxe_v3_saved';
+    const STORAGE_KEY_INTRO = 'luxe_v2_intro_seen';
+
+    const state = {
+      mode: 'hero',
+      category: 'paint',
+      cameraPreset: 'three-quarter',
+      envId: 'dark-showroom',
+      timeOfDay: 'night',
+      config: loadInitialConfig(),
+      savedBuilds: loadSavedBuilds(),
+      headlightsOn: true,
+      cabinLightsOn: true,
+      activeAeroOn: false,
+      autoRotate: false,
+      audioMuted: true,
+      explodeAmount: 0,
+      selectedEngPart: null,
+      mobileSheetState: 'half',
+      photoUiHidden: false,
+      tdCameraMode: 'chase',
+      modelReady: false,
+      displayedPrice: 0,
+    };
+
+    function loadInitialConfig() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.has('p')) {
+          return {
+            ...DEFAULT_CONFIG,
+            paintId: params.get('p') || DEFAULT_CONFIG.paintId,
+            paintFinish: params.get('pf') || DEFAULT_CONFIG.paintFinish,
+            wheelId: params.get('w') || DEFAULT_CONFIG.wheelId,
+            wheelFinishId: params.get('wf') || DEFAULT_CONFIG.wheelFinishId,
+            caliperId: params.get('c') || DEFAULT_CONFIG.caliperId,
+            interiorId: params.get('i') || DEFAULT_CONFIG.interiorId,
+            stitchingId: params.get('st') || DEFAULT_CONFIG.stitchingId,
+            dashboardTrimId: params.get('dt') || DEFAULT_CONFIG.dashboardTrimId,
+            seatMaterialId: params.get('sm') || DEFAULT_CONFIG.seatMaterialId,
+            ambientLightingId: params.get('al') || DEFAULT_CONFIG.ambientLightingId,
+            performancePackageId: params.get('pk') || DEFAULT_CONFIG.performancePackageId,
+            accessories: params.get('ac') ? params.get('ac').split(',').filter(Boolean) : [],
+          };
+        }
+        const stored = localStorage.getItem(STORAGE_KEY_CFG);
+        if (stored) return { ...DEFAULT_CONFIG, ...JSON.parse(stored) };
+      } catch (_) {}
+      return { ...DEFAULT_CONFIG };
+    }
+
+    function loadSavedBuilds() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_SAVED);
+        return raw ? JSON.parse(raw) : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function persistConfig() {
+      try { localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(state.config)); } catch (_) {}
+    }
+
+    function formatEuro(val) {
+      return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(val);
+    }
+
+    function computeSpecs() {
+      const pkg = PACKAGES.find(p => p.id === state.config.performancePackageId) || PACKAGES[0];
+      const wheel = WHEELS.find(w => w.id === state.config.wheelId) || WHEELS[0];
+      const accWeight = state.config.accessories
+        .filter(id => !pkg.included.includes(id))
+        .reduce((s, id) => s + (ACCESSORIES.find(a => a.id === id)?.weight || 0), 0);
+      const hp = BASE_SPECS.hp + pkg.hp;
+      const tq = BASE_SPECS.tq + pkg.tq;
+      const top = BASE_SPECS.top + pkg.top;
+      const z100 = Math.max(2.3, +(BASE_SPECS.zeroTo100 + pkg.z100).toFixed(1));
+      const weight = Math.max(1320, BASE_SPECS.weight + pkg.weight + wheel.weightDelta + accWeight);
+      return { hp, tq, top, z100, weight, ptw: Math.round((hp / weight) * 1000), pkgName: pkg.name };
+    }
+
+    function computePricing() {
+      const paint = PAINTS.find(p => p.id === state.config.paintId) || PAINTS[0];
+      const finish = FINISHES.find(f => f.id === state.config.paintFinish) || FINISHES[0];
+      const wheel = WHEELS.find(w => w.id === state.config.wheelId) || WHEELS[0];
+      const wf = WHEEL_FINISHES.find(w => w.id === state.config.wheelFinishId) || WHEEL_FINISHES[0];
+      const cal = CALIPERS.find(c => c.id === state.config.caliperId) || CALIPERS[0];
+      const intr = INTERIORS.find(i => i.id === state.config.interiorId) || INTERIORS[0];
+      const st = STITCHING.find(s => s.id === state.config.stitchingId) || STITCHING[0];
+      const dt = DASH_TRIMS.find(d => d.id === state.config.dashboardTrimId) || DASH_TRIMS[0];
+      const sm = SEAT_MATERIALS.find(s => s.id === state.config.seatMaterialId) || SEAT_MATERIALS[0];
+      const al = AMBIENT_LIGHTS.find(a => a.id === state.config.ambientLightingId) || AMBIENT_LIGHTS[0];
+      const pkg = PACKAGES.find(p => p.id === state.config.performancePackageId) || PACKAGES[0];
+
+      const items = [
+        { label: 'LUXE V10 GT Base', detail: 'Fictional 5.2L Twin-Turbo V10 Grand Tourer', price: BASE_PRICE },
+        { label: 'Exterior Paint', detail: `${paint.name} (${finish.name})`, price: paint.price + finish.price },
+        { label: 'Wheels', detail: `${wheel.name} · ${wf.name}`, price: wheel.price + wf.price },
+        { label: 'Brake Calipers', detail: cal.name, price: cal.price },
+        { label: 'Interior Cabin', detail: `${intr.name} · ${dt.name} · ${sm.name}`, price: intr.price + dt.price + sm.price + al.price },
+        { label: 'Performance Package', detail: pkg.name, price: pkg.price },
+      ];
+
+      for (const accId of state.config.accessories) {
+        const acc = ACCESSORIES.find(a => a.id === accId);
+        if (!acc) continue;
+        const inc = pkg.included.includes(accId);
+        items.push({ label: acc.name, detail: inc ? `Included in ${pkg.name}` : 'Optional Equipment', price: inc ? 0 : acc.price });
+      }
+
+      const total = items.reduce((s, it) => s + it.price, 0);
+      return { total, items };
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('luxe-toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', '-translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-2');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    // =========================================================================
+    // 3. PROCEDURAL WEB AUDIO API V10 ENGINE SYNTHESIZER
+    // =========================================================================
+    class EngineAudio {
+      constructor() {
+        this.ctx = null;
+        this.master = null;
+        this.osc1 = null;
+        this.osc2 = null;
+        this.filter = null;
+        this.running = false;
+      }
+
+      ensure() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          this.ctx = new AC();
+          this.master = this.ctx.createGain();
+          this.master.gain.value = state.audioMuted ? 0 : 0.25;
+          this.master.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        return this.ctx;
+      }
+
+      setMuted(m) {
+        if (this.master && this.ctx) {
+          this.master.gain.setTargetAtTime(m ? 0 : 0.25, this.ctx.currentTime, 0.05);
+        }
+      }
+
+      playIgnitionRev() {
+        if (state.audioMuted) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const oscA = ctx.createOscillator();
+        const oscB = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+
+        oscA.type = 'sawtooth';
+        oscB.type = 'triangle';
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(180, now);
+        filter.frequency.exponentialRampToValueAtTime(1400, now + 0.45);
+        filter.frequency.exponentialRampToValueAtTime(320, now + 1.8);
+
+        oscA.frequency.setValueAtTime(42, now);
+        oscA.frequency.exponentialRampToValueAtTime(185, now + 0.42);
+        oscA.frequency.exponentialRampToValueAtTime(64, now + 1.8);
+
+        oscB.frequency.setValueAtTime(84, now);
+        oscB.frequency.exponentialRampToValueAtTime(370, now + 0.42);
+        oscB.frequency.exponentialRampToValueAtTime(128, now + 1.8);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.45, now + 0.15);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 2.0);
+
+        oscA.connect(filter);
+        oscB.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.master);
+
+        oscA.start(now);
+        oscB.start(now);
+        oscA.stop(now + 2.05);
+        oscB.stop(now + 2.05);
+      }
+
+      startContinuous() {
+        if (this.running) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        this.osc1 = ctx.createOscillator();
+        this.osc2 = ctx.createOscillator();
+        this.filter = ctx.createBiquadFilter();
+        this.contGain = ctx.createGain();
+
+        this.osc1.type = 'sawtooth';
+        this.osc2.type = 'triangle';
+        this.filter.type = 'lowpass';
+        this.filter.Q.value = 3;
+        this.contGain.gain.value = 0.001;
+
+        this.osc1.connect(this.filter);
+        this.osc2.connect(this.filter);
+        this.filter.connect(this.contGain);
+        this.contGain.connect(this.master);
+
+        this.osc1.start();
+        this.osc2.start();
+        this.contGain.gain.setTargetAtTime(0.28, ctx.currentTime, 0.15);
+        this.running = true;
+      }
+
+      updateRpm(rpm) {
+        if (!this.running || !this.ctx) return;
+        const norm = Math.max(0, Math.min(1, (rpm - 900) / 8100));
+        const baseFreq = 46 + norm * 210;
+        const now = this.ctx.currentTime;
+        this.osc1.frequency.setTargetAtTime(baseFreq, now, 0.04);
+        this.osc2.frequency.setTargetAtTime(baseFreq * 1.5, now, 0.04);
+        this.filter.frequency.setTargetAtTime(220 + norm * 1900, now, 0.05);
+      }
+
+      stopContinuous() {
+        if (!this.running) return;
+        try {
+          this.contGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.08);
+          const a=this.osc1,b=this.osc2;this.osc1=null;this.osc2=null;
+          setTimeout(()=>{try{a.stop();b.stop();a.disconnect();b.disconnect()}catch(_){}},180);
+        } catch (_) {}
+        this.running = false;
+      }
+    }
+    const engineAudio = new EngineAudio();
+
+    // =========================================================================
+    // 4. THREE.JS SCENE, RENDERER, CAMERA & ENVIRONMENTS
+    // =========================================================================
+    const canvas = document.getElementById('luxe-canvas');
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        powerPreference: 'high-performance',
+        preserveDrawingBuffer: false, // Capture explicitly renders just before exporting
+      });
+    } catch (e) {
+      document.body.classList.add('no-webgl');
+      document.getElementById('webgl-fallback').hidden=false;
+      document.getElementById('cinematic-intro').classList.add('hidden');
+      document.querySelectorAll('.nav-mode-btn, #hero-cta-configure,#hero-cta-performance,#chapter-cta-configure,#chapter-cta-drive,#btn-open-summary,#btn-audio-mute,#hero-btn-replay').forEach(button=>{
+        if(button.dataset.mode==='hero')return;
+        button.addEventListener('click',()=>{document.getElementById('webgl-fallback').classList.add('notice-highlight');setTimeout(()=>document.getElementById('webgl-fallback').classList.remove('notice-highlight'),650);});
+        button.setAttribute('aria-disabled','true');
+      });
+      document.getElementById('btn-mobile-menu').addEventListener('click',()=>document.getElementById('mobile-nav-drawer').classList.toggle('hidden'));
+      document.getElementById('nav-brand').addEventListener('click',()=>scrollTo({top:0,behavior:'smooth'}));
+      document.querySelector('.hero-vehicle-caption').textContent='REFERENCE MODEL · STATIC PREVIEW';
+      lucide.createIcons();
+      // Intentionally stop initialization; no WebGL-dependent controls are advertised as functional.
+      throw new Error('WebGL unavailable — static vehicle preview enabled.');
+    }
+
+    const compactGPU = matchMedia('(pointer:coarse)').matches || innerWidth < 900;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compactGPU ? 1.15 : 1.65));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.transmissionResolutionScale = compactGPU ? 0.35 : 0.65;
+
+    canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();document.body.classList.remove('model-ready');document.getElementById('model-error').hidden=false;});
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#050507');
+    scene.fog = new THREE.Fog('#050507', 12, 38);
+
+    const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 180);
+    camera.position.set(4.4, 1.55, 4.7);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.enablePan = false;
+    controls.minDistance = 0.12;
+    controls.maxDistance = 42;
+    controls.maxPolarAngle = Math.PI / 2 - 0.03;
+    controls.target.set(0, 0.56, 0);
+
+    // Procedural Studio PMREM Environment (zero external HDRI dependencies)
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const envTexture = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTexture;
+    scene.environmentIntensity = 1.15;
+
+    // Lighting Rig
+    const ambientLight = new THREE.AmbientLight('#ffffff', 0.28);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight('#f7efe4', 2.2);
+    keyLight.position.set(5, 8.5, 5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(compactGPU ? 512 : 1024, compactGPU ? 512 : 1024);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 26;
+    const d = 5.5;
+    keyLight.shadow.camera.left = -d;
+    keyLight.shadow.camera.right = d;
+    keyLight.shadow.camera.top = d;
+    keyLight.shadow.camera.bottom = -d;
+    keyLight.shadow.bias = -0.0004;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight('#c8a97e', 1.4);
+    rimLight.position.set(-6, 4, -5);
+    scene.add(rimLight);
+
+    // Cinematic Intro Sweeping Spotlight
+    const introSpot = new THREE.SpotLight('#ffebd2', 0, 20, Math.PI / 6, 0.65, 1.2);
+    introSpot.position.set(-6, 5.5, 3);
+    scene.add(introSpot);
+    scene.add(introSpot.target);
+
+    // Showroom Floor
+    const showroomGroup = new THREE.Group();
+    scene.add(showroomGroup);
+
+    const floorGeo = new THREE.CircleGeometry(42, 64);
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: '#0a0b0f',
+      roughness: 0.2,
+      metalness: 0.45,
+    });
+    const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+    floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.receiveShadow = true;
+    showroomGroup.add(floorMesh);
+
+
+    const setPieces = new THREE.Group();
+    showroomGroup.add(setPieces);
+    const pitBay = new THREE.Group(), studioBay = new THREE.Group(), outdoorBay = new THREE.Group(), desertBay = new THREE.Group();
+    setPieces.add(pitBay,studioBay,outdoorBay,desertBay);
+    const concrete = new THREE.MeshStandardMaterial({color:'#1e232a',roughness:0.87,metalness:0.12});
+    const darkSteel = new THREE.MeshStandardMaterial({color:'#171c23',roughness:0.6,metalness:0.45});
+    const stripMat = new THREE.MeshBasicMaterial({color:'#d9efff'});
+    const lineMat = new THREE.MeshBasicMaterial({color:'#ff6848'});
+    const roadMat = new THREE.MeshStandardMaterial({color:'#20242a',roughness:0.92});
+    function prop(group,geo,mat,x,y,z,rx=0,ry=0,rz=0){
+      const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);group.add(o);return o;
+    }
+    // Real spatial geometry, not a flat background: a concrete pit lane and illuminated ribs.
+    for(let i=0;i<5;i++){
+      const z=-8-i*3.5;
+      for(const x of [-6.5,6.5]) prop(pitBay,new THREE.BoxGeometry(.45,4.7,.45),darkSteel,x,2.35,z);
+      prop(pitBay,new THREE.BoxGeometry(13.5,.30,.48),darkSteel,0,4.7,z);
+      prop(pitBay,new THREE.BoxGeometry(12.7,.035,.15),stripMat,0,4.48,z);
+      for(const x of [-2.7,2.7]) prop(pitBay,new THREE.BoxGeometry(.06,.018,3.5),lineMat,x,.012,z);
+    }
+    // Far end of the garage, the opening remains unobstructed.
+    prop(pitBay,new THREE.BoxGeometry(16,5.8,.24),concrete,0,2.9,-21);
+    for(let i=0;i<12;i++) prop(pitBay,new THREE.BoxGeometry(.025,4.4,.03),darkSteel,-7.3+i*1.35,2.2,-20.85);
+    prop(pitBay,new THREE.BoxGeometry(11,.06,.04),lineMat,0,1.02,-20.8);
+    prop(pitBay,new THREE.BoxGeometry(62,.015,.04),new THREE.MeshBasicMaterial({color:'#545963'}),0,.013,-4);
+    // White studio cyc wall and subtle overhead panels.
+    const softWhite = new THREE.MeshStandardMaterial({color:'#c7ced7',roughness:.65});
+    prop(studioBay,new THREE.BoxGeometry(40,8,.2),softWhite,0,4,-12);
+    for(let i=0;i<3;i++)prop(studioBay,new THREE.BoxGeometry(4,.05,12),stripMat,(i-1)*4.5,5.5,-1);
+    // Mountain and desert silhouettes with winding road, using low-poly landscape meshes.
+    function landscape(group,desert){
+      prop(group,new THREE.BoxGeometry(8,.012,70),roadMat,0,.012,0);
+      const side = new THREE.MeshBasicMaterial({color:desert?'#e7aa7a':'#d6dbe0'});
+      for(const x of [-3.75,3.75])prop(group,new THREE.BoxGeometry(.09,.023,65),side,x,.022,0);
+      for(let z=-30;z<=30;z+=5)prop(group,new THREE.BoxGeometry(.075,.023,2),side,0,.025,z);
+      for(let i=0;i<22;i++){
+        const a=i/22*Math.PI*2;
+        const radius=18+5*Math.sin(i*2.7);
+        const h=(desert?4:8)+3*Math.sin(i*3.17)+2*Math.cos(i);
+        const mat=new THREE.MeshStandardMaterial({color:desert? (i%2?'#9b6954':'#654537'):(i%2?'#475965':'#263845'),roughness:1,flatShading:true});
+        prop(group,new THREE.ConeGeometry(5+i%4,h,5,1),mat,Math.sin(a)*radius,h*.29,Math.cos(a)*radius,0,i);
+      }
+    }
+    landscape(outdoorBay,false);landscape(desertBay,true);
+    studioBay.visible=outdoorBay.visible=desertBay.visible=false;
+    // =========================================================================
+    // 5. VIRTUAL TEST DRIVE CIRCUIT GROUP
+    // =========================================================================
+    const trackGroup = new THREE.Group();
+    trackGroup.visible = false;
+    scene.add(trackGroup);
+
+    function buildTestTrack() {
+      // Ground plane
+      const grass = new THREE.Mesh(
+        new THREE.CircleGeometry(140, 64),
+        new THREE.MeshStandardMaterial({ color: '#11161c', roughness: 0.92, metalness: 0.05 })
+      );
+      grass.rotation.x = -Math.PI / 2;
+      grass.position.y = -0.03;
+      grass.receiveShadow = true;
+      trackGroup.add(grass);
+
+      // Elliptical Asphalt Ribbon (Radius X: 36, Z: 22, width: 11)
+      const rx = 36, rz = 22, halfW = 5.5, segs = 128;
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        const cos = Math.cos(a), sin = Math.sin(a);
+        const ix = (rx - halfW) * cos, iz = (rz - halfW) * sin;
+        const ox = (rx + halfW) * cos, oz = (rz + halfW) * sin;
+        positions.push(ix, 0.005, iz, ox, 0.005, oz);
+        uvs.push(0, i / 8, 1, i / 8);
+        if (i < segs) {
+          const base = i * 2;
+          indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
+        }
+      }
+      const roadGeo = new THREE.BufferGeometry();
+      roadGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      roadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      roadGeo.setIndex(indices);
+      roadGeo.computeVertexNormals();
+      const roadMesh = new THREE.Mesh(
+        roadGeo,
+        new THREE.MeshStandardMaterial({ color: '#1d2026', roughness: 0.72, metalness: 0.12 })
+      );
+      roadMesh.receiveShadow = true;
+      trackGroup.add(roadMesh);
+
+      // Champagne Track Edge Kerbs & Light Pylons
+      const pylonMat = new THREE.MeshStandardMaterial({ color: '#2b2f3a', metalness: 0.7, roughness: 0.3 });
+      const bulbMat = new THREE.MeshBasicMaterial({ color: '#f0d5a8' });
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        const px = (rx + halfW + 1.2) * Math.cos(a);
+        const pz = (rz + halfW + 1.2) * Math.sin(a);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 4.2, 8), pylonMat);
+        post.position.set(px, 2.1, pz);
+        trackGroup.add(post);
+        const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.16), bulbMat);
+        bulb.position.set(px, 4.2, pz);
+        bulb.lookAt(0, 4.2, 0);
+        trackGroup.add(bulb);
+      }
+    }
+    buildTestTrack();
+
+    // =========================================================================
+    // 6. REAL 3D CAR (ferrari.glb) LOADER, MATERIALS & CUSTOM HARDWARE
+    // =========================================================================
+    const carRoot = new THREE.Group();
+    scene.add(carRoot);
+
+    const carRefs = {
+      model: null,
+      bodyMat: null,
+      glassMat: null,
+      trimMat: null,
+      rimMat: null,
+      caliperMat: null,
+      interiorMats: [],
+      dashMats: [],
+      stitchMats: [],
+      wheels: [], // { pivot, spinGroup, origRim, customRims: {}, caliper, isFront, basePos }
+      steeringWheel: null,
+      cabinLight: null,
+      headlightGroup: null,
+      headlightSpots: [],
+      headlightEmissiveMats: [],
+      taillightEmissiveMats: [],
+      accessories: {
+        spoiler: null,
+        spoilerWing: null,
+        panoRoof: null,
+        exhaust: null,
+        aeroKit: null,
+      },
+      explodables: [], // { id, label, cat, desc, specs, nodes: [{obj, basePos, offset}], anchorNode }
+    };
+
+    // Sculpted 3D Custom Rim Geometry Factory (4 distinct designs + original Classic Sport)
+    function createCustomRimMesh(designId, radius, width, material) {
+      const group = new THREE.Group();
+      // Outer barrel lip
+      const barrel = new THREE.Mesh(
+        new THREE.TorusGeometry(radius * 0.92, radius * 0.085, 14, 36),
+        material
+      );
+      barrel.rotation.y = Math.PI / 2;
+      group.add(barrel);
+
+      // Center hub
+      const hub = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius * 0.24, radius * 0.24, width * 0.45, 20),
+        material
+      );
+      hub.rotation.z = Math.PI / 2;
+      group.add(hub);
+
+      const spokeCount =
+        designId === 'forged-performance' ? 5 :
+        designId === 'carbon-aero' ? 8 :
+        designId === 'diamond-cut' ? 10 : 7;
+
+      for (let i = 0; i < spokeCount; i++) {
+        const angle = (i / spokeCount) * Math.PI * 2;
+        if (designId === 'forged-performance') {
+          // Twin Y-Spokes
+          for (const s of [-0.14, 0.14]) {
+            const spoke = new THREE.Mesh(
+              new THREE.BoxGeometry(width * 0.24, radius * 0.82, radius * 0.065),
+              material
+            );
+            spoke.position.set(0, Math.cos(angle + s) * radius * 0.45, Math.sin(angle + s) * radius * 0.45);
+            spoke.rotation.x = -(angle + s);
+            group.add(spoke);
+          }
+        } else if (designId === 'carbon-aero') {
+          // Directional Turbine Aero Blades
+          const blade = new THREE.Mesh(
+            new THREE.BoxGeometry(width * 0.18, radius * 0.84, radius * 0.15),
+            material
+          );
+          blade.position.set(0, Math.cos(angle) * radius * 0.46, Math.sin(angle) * radius * 0.46);
+          blade.rotation.x = -angle;
+          blade.rotation.y = 0.28;
+          group.add(blade);
+        } else if (designId === 'diamond-cut') {
+          // 10-Spoke Precision CNC
+          const spoke = new THREE.Mesh(
+            new THREE.BoxGeometry(width * 0.26, radius * 0.86, radius * 0.07),
+            material
+          );
+          spoke.position.set(0, Math.cos(angle) * radius * 0.46, Math.sin(angle) * radius * 0.46);
+          spoke.rotation.x = -angle;
+          group.add(spoke);
+        } else if (designId === 'track-edition') {
+          // Motorsport Center-Lock + Mesh
+          const spoke = new THREE.Mesh(
+            new THREE.CylinderGeometry(radius * 0.032, radius * 0.042, radius * 0.86, 8),
+            material
+          );
+          spoke.position.set(0, Math.cos(angle) * radius * 0.46, Math.sin(angle) * radius * 0.46);
+          spoke.rotation.x = -angle;
+          group.add(spoke);
+        }
+      }
+
+      if (designId === 'track-edition') {
+        const lockNut = new THREE.Mesh(
+          new THREE.CylinderGeometry(radius * 0.12, radius * 0.12, width * 0.56, 6),
+          new THREE.MeshStandardMaterial({ color: '#c8a97e', metalness: 0.9, roughness: 0.2 })
+        );
+        lockNut.rotation.z = Math.PI / 2;
+        group.add(lockNut);
+      }
+
+      return group;
+    }
+
+    // Build Precision-Aligned 3D Accessories & Lighting on the Normalized Car
+    function attachCustomHardware(carBox) {
+      const max = carBox.max;
+      const hlGroup=new THREE.Group();
+      for(const hx of [-0.66,0.66]){
+        const spot=new THREE.SpotLight('#d5e7ff',9,16,Math.PI/6,.7,1.4);
+        spot.position.set(hx,.57,max.z-.27);spot.target.position.set(hx,0,max.z+6);
+        hlGroup.add(spot,spot.target);carRefs.headlightSpots.push(spot);
+      }
+      carRoot.add(hlGroup);
+      const cabinLight=new THREE.PointLight('#ffd0a1',0,2.2,1.6);
+      cabinLight.position.set(0,.9,.03);carRoot.add(cabinLight);carRefs.cabinLight=cabinLight;
+    }
+
+    // Load Real ferrari.glb Model
+    function loadFerrariModel() {
+      const dracoLoader = new DRACOLoader();
+      dracoLoader.setDecoderPath('./assets/draco/');
+
+      const gltfLoader = new GLTFLoader();
+      gltfLoader.setDRACOLoader(dracoLoader);
+
+      const primaryUrl = './assets/ferrari.glb';
+      const fallbackUrl = './assets/ferrari.glb';
+
+      const bar = document.getElementById('intro-bar');
+      const pct = document.getElementById('intro-percent');
+      const status = document.getElementById('intro-status');
+
+      const onProgress = (xhr) => {
+        if (xhr.total > 0) {
+          const p = Math.min(99, Math.round((xhr.loaded / xhr.total) * 100));
+          bar.style.width = `${p}%`;
+          pct.textContent = `${p}%`;
+          status.textContent = 'STREAMING 3D VEHICLE';
+        }
+      };
+
+      const onLoad = (gltf) => {
+        bar.style.width = '100%';
+        pct.textContent = '100%';
+        status.textContent = 'CALIBRATING PBR MATERIALS';
+
+        const model = gltf.scene.children[0] || gltf.scene;
+        // Rotate by PI so front faces +Z consistently
+        model.rotation.y = Math.PI;
+        carRoot.add(model);
+        carRefs.model = model;
+
+        // Normalize grounding & centering
+        carRoot.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(model);
+        const center = new THREE.Vector3();
+        box.getCenter(center);
+        model.position.x -= center.x;
+        model.position.z -= center.z;
+        model.position.y -= box.min.y;
+        carRoot.updateMatrixWorld(true);
+
+        // Dedicated PBR materials
+        carRefs.bodyMat = new THREE.MeshPhysicalMaterial({
+          color: '#c2a478',
+          metalness: 0.54,
+          roughness: 0.18,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.04,
+          iridescence: 0.72,
+        });
+
+        carRefs.glassMat = new THREE.MeshPhysicalMaterial({
+          color: '#d8e4f0',
+          metalness: 0.1,
+          roughness: 0.05,
+          transmission: compactGPU ? 0 : 0.68,
+          transparent: true,
+          opacity: compactGPU ? 0.38 : 0.56,
+          ior: 1.5,
+        });
+
+        carRefs.trimMat = new THREE.MeshStandardMaterial({
+          color: '#1b1d22',
+          metalness: 0.5,
+          roughness: 0.35,
+        });
+
+        carRefs.rimMat = new THREE.MeshStandardMaterial({
+          color: '#434854',
+          metalness: 0.84,
+          roughness: 0.26,
+        });
+
+        carRefs.caliperMat = new THREE.MeshPhysicalMaterial({
+          color: '#cca86e',
+          metalness: 0.4,
+          roughness: 0.28,
+          clearcoat: 0.8,
+        });
+
+        const wheelNames = ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'];
+        const wheelNodes = {};
+        const bodyNodes = [];
+        const glassNodes = [];
+        const trimNodes = [];
+        const interiorNodes = [];
+
+        model.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+            const n = (obj.name || '').toLowerCase();
+            const matName = (obj.material?.name || '').toLowerCase();
+
+            if (n === 'body' || matName.includes('body') || matName.includes('paint')) {
+              obj.material = carRefs.bodyMat;
+              bodyNodes.push(obj);
+            } else if (n === 'glass' || matName.includes('glass') || matName.includes('window')) {
+              obj.material = carRefs.glassMat;
+              glassNodes.push(obj);
+            } else if (n === 'trim' || matName.includes('trim') || matName.includes('carbon')) {
+              obj.material = carRefs.trimMat;
+              trimNodes.push(obj);
+            } else if (n === 'brakes') {
+              obj.material = carRefs.caliperMat;
+            } else if (n === 'lights' || n === 'leds' || n === 'lights_red') {
+              obj.material = obj.material.clone();
+              obj.material.emissive = new THREE.Color(n === 'lights_red' ? '#e31b18' : '#cce7ff');
+              (n === 'lights_red' ? carRefs.taillightEmissiveMats : carRefs.headlightEmissiveMats).push(obj.material);
+            } else if (n.startsWith('rim_') || matName.includes('rim')) {
+              obj.material = carRefs.rimMat;
+            } else if (n.includes('leather') || n.includes('seat') || matName.includes('leather')) {
+              obj.material = obj.material.clone();
+              carRefs.interiorMats.push(obj.material);
+              interiorNodes.push(obj);
+            } else if (n.includes('dash') || n.includes('interior') || matName.includes('interior')) {
+              obj.material = obj.material.clone();
+              carRefs.dashMats.push(obj.material);
+              interiorNodes.push(obj);
+            } else if (n.includes('stitch')) {
+              obj.material = obj.material.clone();
+              carRefs.stitchMats.push(obj.material);
+            }
+          }
+
+          const ln = (obj.name || '').toLowerCase();
+          if (wheelNames.includes(ln)) wheelNodes[ln] = obj;
+          if (ln === 'steering_wheel') carRefs.steeringWheel = obj;
+        });
+
+        // Wrap each wheel for steering + spinning + custom rim swap + 6-piston brake caliper
+        wheelNames.forEach((wName) => {
+          const wObj = wheelNodes[wName];
+          if (!wObj || !wObj.parent) return;
+
+          const isFront = wName.includes('_f');
+          const isLeft = wName.includes('_fl') || wName.includes('_rl');
+          const parent = wObj.parent;
+
+          const pivot = new THREE.Group();
+          pivot.name = `${wName}_pivot`;
+          pivot.position.copy(wObj.position);
+          parent.add(pivot);
+
+          wObj.position.set(0, 0, 0);
+          pivot.add(wObj);
+
+          // Find original rim mesh inside wheel
+          let origRim = null;
+          wObj.traverse((c) => {
+            if (c.isMesh && (c.name.toLowerCase().includes('rim') || (c.material === carRefs.rimMat))) {
+              origRim = c;
+            }
+          });
+
+          // Measure rim bounding box for accurate custom rim sizing
+          const wBox = new THREE.Box3().setFromObject(wObj);
+          const wSize = new THREE.Vector3();
+          wBox.getSize(wSize);
+          const rimRadius = 0.283;
+          const rimWidth = 0.14;
+
+          const customRims = {};
+          ['forged-performance', 'carbon-aero', 'diamond-cut', 'track-edition'].forEach((designId) => {
+            const rMesh = createCustomRimMesh(designId, rimRadius, rimWidth, carRefs.rimMat);
+            rMesh.visible = false;
+            rMesh.position.set(origRim?.position.x || (isLeft ? -0.115 : 0.115),0,0);
+            wObj.add(rMesh);
+            customRims[designId] = rMesh;
+          });
+
+          // Existing rotor remains part of original glTF; genuine separate caliper mesh is recolored.
+          const caliper = null;
+
+          carRefs.wheels.push({
+            name: wName,
+            pivot,
+            spinGroup: wObj,
+            origRim,
+            customRims,
+            caliper,
+            isFront,
+            basePos: pivot.position.clone(),
+          });
+        });
+
+        // Attach precision-aligned 3D accessories & headlights
+        const normBox = new THREE.Box3().setFromObject(model);
+        attachCustomHardware(normBox);
+
+        // Register Genuine Explodable Assemblies for Engineering Mode
+        const registerExplodable = (id, label, cat, desc, specs, nodes, offsetVec) => {
+          const valid = nodes.filter(Boolean);
+          if (!valid.length) return;
+          carRefs.explodables.push({
+            id, label, cat, desc, specs,
+            nodes: valid.map(obj => ({ obj, basePos: obj.position.clone(), offset: offsetVec.clone().applyQuaternion(obj.parent.getWorldQuaternion(new THREE.Quaternion()).invert()) })),
+            anchorNode: valid[0],
+          });
+        };
+
+        registerExplodable('body', 'Monocoque Body Shell', 'Chassis & Aero',
+          'Lightweight aluminium-carbon composite body panels engineered for high torsional rigidity and low drag.',
+          'Cd 0.31 · 410 kg Downforce · Multi-Coat PBR', bodyNodes, new THREE.Vector3(0, 0.78, 0));
+
+        registerExplodable('glass', 'Acoustic Canopy Glass', 'Glazing',
+          'Laminated infrared-rejecting automotive glass canopy reducing cabin heat and wind noise.',
+          '4.2 mm Laminated · UV/IR Shielded', glassNodes, new THREE.Vector3(0, 1.25, 0.1));
+
+        registerExplodable('trim', 'Carbon Exterior Trim', 'Aerodynamics',
+          'Precision-molded aerodynamic trim elements, side intakes, and mirror housings.',
+          'Pre-Preg Twill Carbon · -4.2 kg', trimNodes, new THREE.Vector3(0, 0.45, -0.35));
+
+        if (carRefs.wheels[0]) {
+          registerExplodable('wheel_fl', 'Front-Left Wheel & Brake', 'Unsprung Mass',
+            'Forged monoblock wheel housing a 398 mm carbon-ceramic rotor and 6-piston monoblock caliper.',
+            '20" Alloy · 398 mm CCM · 6-Piston (concept)', [carRefs.wheels[0].pivot], new THREE.Vector3(-0.72, 0.08, 0.42));
+        }
+        if (carRefs.wheels[1]) {
+          registerExplodable('wheel_fr', 'Front-Right Wheel & Brake', 'Unsprung Mass',
+            'Forged monoblock wheel housing a 398 mm carbon-ceramic rotor and 6-piston monoblock caliper.',
+            '20" Alloy · 398 mm CCM · 6-Piston (concept)', [carRefs.wheels[1].pivot], new THREE.Vector3(0.72, 0.08, 0.42));
+        }
+        if (carRefs.wheels[2]) {
+          registerExplodable('wheel_rl', 'Rear-Left Drive Assembly', 'Drivetrain',
+            'Wide-section rear wheel transmitting twin-turbo V10 torque through an electronic limited-slip differential.',
+            '21" Rear · 360 mm CCM · e-Diff', [carRefs.wheels[2].pivot], new THREE.Vector3(-0.72, 0.08, -0.42));
+        }
+        if (carRefs.wheels[3]) {
+          registerExplodable('wheel_rr', 'Rear-Right Drive Assembly', 'Drivetrain',
+            'Wide-section rear wheel transmitting twin-turbo V10 torque through an electronic limited-slip differential.',
+            '21" Rear · 360 mm CCM · e-Diff', [carRefs.wheels[3].pivot], new THREE.Vector3(0.72, 0.08, -0.42));
+        }
+        if (carRefs.steeringWheel) {
+          registerExplodable('steering', 'Driver Cockpit Interface', 'Interior',
+            'Flat-bottom motorsport steering wheel with integrated drive-mode telemetry controls.',
+            'Alcantara / Carbon · Quick-Ratio Rack', [carRefs.steeringWheel], new THREE.Vector3(0, 0.55, 0.4));
+        }
+
+        state.modelReady = true;
+        document.body.classList.add('model-ready');
+        // Clear unsupported selections from links or prior versions.
+        state.config.accessories = state.config.accessories.filter(id => ACCESSORIES.some(a => a.id === id));
+        if(state.mode==='engineering'){setExplodeAmount(state.explodeAmount);buildEngineeringPins()}
+        applyConfigTo3D();
+        applyEnvironmentTo3D();
+        onModelLoadedForIntro();
+      };
+
+      const safeOnLoad = gltf=>{try{onLoad(gltf)}catch(e){console.error('Vehicle setup failed',e);document.getElementById('model-error').hidden=false;hideLoader();}};
+      gltfLoader.load(primaryUrl, safeOnLoad, onProgress, () => {
+        status.textContent = 'SWITCHING TO MIRROR CDN';
+        gltfLoader.load(fallbackUrl, safeOnLoad, onProgress, () => {
+          status.textContent = 'Vehicle load failed';
+          document.getElementById('model-error').hidden = false;hideLoader();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 7. APPLY CONFIGURATION & ENVIRONMENT TO 3D SCENE
+    // =========================================================================
+    function applyConfigTo3D() {
+      if (!state.modelReady) return;
+      const cfg = state.config;
+
+      // Exterior Paint + Finish
+      const paint = PAINTS.find(p => p.id === cfg.paintId) || PAINTS[0];
+      const finish = FINISHES.find(f => f.id === cfg.paintFinish) || FINISHES[0];
+      if (carRefs.bodyMat) {
+        const targetCol = new THREE.Color(paint.hex);
+        gsap.to(carRefs.bodyMat.color, { r: targetCol.r, g: targetCol.g, b: targetCol.b, duration: 0.55, ease: 'power2.out' });
+        gsap.to(carRefs.bodyMat, {
+          metalness: finish.metalness,
+          roughness: finish.roughness,
+          clearcoat: finish.clearcoat,
+          clearcoatRoughness: finish.clearcoatRoughness,
+          iridescence: finish.iridescence,
+          duration: 0.55,
+        });
+      }
+
+      // Wheels Geometry Swap & Finish
+      const wf = WHEEL_FINISHES.find(w => w.id === cfg.wheelFinishId) || WHEEL_FINISHES[0];
+      if (carRefs.rimMat) {
+        carRefs.rimMat.color.set(wf.hex);
+        carRefs.rimMat.metalness = wf.metalness;
+        carRefs.rimMat.roughness = wf.roughness;
+      }
+      carRefs.wheels.forEach((w) => {
+        const isClassic = cfg.wheelId === 'classic-sport';
+        if (w.origRim) w.origRim.visible = isClassic;
+        Object.entries(w.customRims).forEach(([id, mesh]) => {
+          mesh.visible = !isClassic && id === cfg.wheelId;
+        });
+      });
+
+      // Brake Calipers
+      const cal = CALIPERS.find(c => c.id === cfg.caliperId) || CALIPERS[0];
+      if (carRefs.caliperMat) carRefs.caliperMat.color.set(cal.hex);
+
+      // Interior Theme, Dashboard Trim, Seat Material & Ambient Lighting
+      const intr = INTERIORS.find(i => i.id === cfg.interiorId) || INTERIORS[0];
+      const dt = DASH_TRIMS.find(d => d.id === cfg.dashboardTrimId) || DASH_TRIMS[0];
+      const sm = SEAT_MATERIALS.find(s => s.id === cfg.seatMaterialId) || SEAT_MATERIALS[0];
+      const st = STITCHING.find(s => s.id === cfg.stitchingId) || STITCHING[0];
+      const al = AMBIENT_LIGHTS.find(a => a.id === cfg.ambientLightingId) || AMBIENT_LIGHTS[0];
+
+      carRefs.interiorMats.forEach((m) => {
+        m.color.set(intr.hex);
+        m.roughness = Math.min(0.96, intr.roughness + sm.roughnessDelta);
+      });
+      carRefs.dashMats.forEach((m) => {
+        m.color.set(dt.hex);
+        m.roughness = dt.roughness;
+        m.metalness = dt.metalness;
+      });
+      carRefs.stitchMats.forEach((m) => m.color.set(st.hex));
+
+      if (carRefs.cabinLight) {
+        carRefs.cabinLight.color.set(al.hex);
+        carRefs.cabinLight.intensity = (state.cabinLightsOn && al.id !== 'off') ? 2.6 : 0;
+      }
+
+      // Accessories
+      const hasAcc = (id) => cfg.accessories.includes(id);
+      if (carRefs.accessories.spoiler) carRefs.accessories.spoiler.visible = hasAcc('carbon-spoiler');
+      if (carRefs.accessories.panoRoof) carRefs.accessories.panoRoof.visible = hasAcc('panoramic-roof');
+      if (carRefs.accessories.exhaust) carRefs.accessories.exhaust.visible = hasAcc('sport-exhaust');
+      if (carRefs.accessories.aeroKit) carRefs.accessories.aeroKit.visible = hasAcc('aero-body-kit');
+
+      if (carRefs.trimMat) {
+        if (hasAcc('carbon-mirrors')) {
+          carRefs.trimMat.color.set('#181a1f');
+          carRefs.trimMat.roughness = 0.28;
+          carRefs.trimMat.metalness = 0.35;
+        } else {
+          carRefs.trimMat.color.set('#2a2d35');
+          carRefs.trimMat.roughness = 0.45;
+          carRefs.trimMat.metalness = 0.6;
+        }
+      }
+
+      if (carRefs.glassMat) {
+        if (hasAcc('tinted-windows')) {
+          carRefs.glassMat.color.set('#0b0e14');
+          carRefs.glassMat.transmission = compactGPU ? 0 : 0.22;
+          carRefs.glassMat.opacity = 0.88;
+        } else {
+          carRefs.glassMat.color.set('#d8e4f0');
+          carRefs.glassMat.transmission = compactGPU ? 0 : 0.68;
+          carRefs.glassMat.opacity = compactGPU ? .38 : .56;
+        }
+      }
+
+      // Headlights
+      updateHeadlights3D();
+    }
+
+    function updateHeadlights3D() {
+      const on = state.headlightsOn;
+      carRefs.headlightSpots.forEach((s) => { s.intensity = on ? 16 : 0; });
+      carRefs.headlightEmissiveMats.forEach((m) => { m.emissiveIntensity = on ? 3.8 : 0.05; });
+      carRefs.taillightEmissiveMats.forEach((m) => { m.emissiveIntensity = on ? 3.2 : 0.1; });
+    }
+
+    function applyEnvironmentTo3D() {
+      const id = state.envId;
+      pitBay.visible = id==='dark-showroom' || id==='underground-garage';
+      studioBay.visible = id==='white-studio';
+      outdoorBay.visible = id==='mountain-road';
+      desertBay.visible = id==='sunset-desert';
+      const day = state.timeOfDay === 'day';
+      const presets = {
+        'dark-showroom': { bg: '#10151c', fog: '#10151c', floor: '#171c23', rough: 0.48, metal: 0.24, amb: 0.46, key: 3.2, keyCol: '#f4f7ff', rim: 2.0, env: 1.30 },
+        'white-studio': { bg: '#e5e7ec', fog: '#e5e7ec', floor: '#dadde4', rough: 0.3, metal: 0.1, amb: 0.85, key: 2.4, keyCol: '#ffffff', rim: 1.2, env: 1.2 },
+        'underground-garage': day
+          ? { bg: '#1b1f26', fog: '#1b1f26', floor: '#23272e', rough: 0.34, metal: 0.28, amb: 0.48, key: 2.0, keyCol: '#dce8f8', rim: 1.0, env: 0.85 }
+          : { bg: '#0c0e13', fog: '#0c0e13', floor: '#14171d', rough: 0.22, metal: 0.38, amb: 0.22, key: 1.5, keyCol: '#b7cbe8', rim: 1.2, env: 0.65 },
+        'sunset-desert': day
+          ? { bg: '#2e1d18', fog: '#4d2e22', floor: '#3d2b23', rough: 0.74, metal: 0.08, amb: 0.5, key: 2.9, keyCol: '#ffaa6b', rim: 1.6, env: 1.05 }
+          : { bg: '#0b0a14', fog: '#131124', floor: '#191724', rough: 0.65, metal: 0.12, amb: 0.24, key: 1.4, keyCol: '#8daae6', rim: 1.0, env: 0.6 },
+        'mountain-road': day
+          ? { bg: '#1f2936', fog: '#37485c', floor: '#24272c', rough: 0.6, metal: 0.12, amb: 0.58, key: 2.4, keyCol: '#eef5ff', rim: 1.3, env: 1.0 }
+          : { bg: '#090d14', fog: '#0f1622', floor: '#14181e', rough: 0.42, metal: 0.22, amb: 0.22, key: 1.35, keyCol: '#91b6e8', rim: 1.1, env: 0.58 },
+      };
+      const p = presets[id] || presets['dark-showroom'];
+      const bgCol = new THREE.Color(p.bg);
+      const flCol = new THREE.Color(p.floor);
+
+      gsap.to(scene.background, { r: bgCol.r, g: bgCol.g, b: bgCol.b, duration: 0.7 });
+      gsap.to(scene.fog.color, { r: bgCol.r, g: bgCol.g, b: bgCol.b, duration: 0.7 });
+      gsap.to(floorMat.color, { r: flCol.r, g: flCol.g, b: flCol.b, duration: 0.7 });
+      gsap.to(floorMat, { roughness: p.rough, metalness: p.metal, duration: 0.7 });
+      gsap.to(ambientLight, { intensity: p.amb, duration: 0.7 });
+      gsap.to(keyLight, { intensity: p.key, duration: 0.7 });
+      keyLight.color.set(p.keyCol);
+      gsap.to(rimLight, { intensity: p.rim, duration: 0.7 });
+      scene.environmentIntensity = p.env;
+    }
+
+    // =========================================================================
+    // 8. CINEMATIC CAMERA SYSTEM (GSAP + ADAPTIVE MOBILE FRAMING)
+    // =========================================================================
+    let activeCamTweens = [];
+    let camMoving = false;
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isMobile = () => innerWidth < 1024;
+    function killCamTweens(){
+      activeCamTweens.forEach(t=>t.kill()); activeCamTweens=[]; camMoving=false;
+    }
+    controls.addEventListener('start',()=>{
+      killCamTweens();
+      state.autoRotate=false;
+      if(state.mode==='configurator') renderVehicleToolbar();
+    });
+    function visibleVehicleArea(){
+      const w=innerWidth,h=innerHeight,mobile=isMobile();
+      let left=0,right=w,top=82,bottom=h-55;
+      if(state.mode==='hero' && scrollY < 70){
+        if(!mobile){left=w*.38;right=w*.985;top=h*.13;bottom=h*.80;}
+        else if(h < 550){left=w*.37;right=w;top=72;bottom=h-80;}
+        else {const actions=document.querySelector('.hero-actions').getBoundingClientRect(); top=actions.bottom+2;bottom=h-136;left=4;right=w-4;}
+      }else if(state.mode==='configurator'){
+        if(!mobile){right=w-390;top=130;bottom=h-65;}
+        else{top=105;bottom=Math.max(top+80,h-document.getElementById('configurator-panel').getBoundingClientRect().height-53);}
+      }else if(state.mode==='engineering'){
+        if(mobile){top=160;bottom=h-177;}else{top=135;bottom=h-145;}
+      }else if(state.mode==='photography'){top=state.photoUiHidden?0:85;bottom=state.photoUiHidden?h:h-130}
+      return {left,right,top,bottom,width:Math.max(80,right-left),height:Math.max(80,bottom-top)};
+    }
+    function frameProjection(){
+      const w=innerWidth,h=innerHeight;
+      if(state.mode==='test-drive' || state.mode==='performance'){camera.clearViewOffset();return;}
+      const area=visibleVehicleArea();
+      camera.setViewOffset(w,h,w/2-(area.left+area.right)/2,h/2-(area.top+area.bottom)/2,w,h);
+    }
+    function calculateCamera(preset){
+      const area=visibleVehicleArea();
+      const target=new THREE.Vector3(...preset.target);
+      const dir=new THREE.Vector3(...preset.pos).sub(target);
+      const close=['interior','driver','wheel','headlight','engine'].includes(preset.id);
+      if(!close){
+        const direction=dir.clone().normalize();
+        const right=new THREE.Vector3(0,1,0).cross(direction).normalize();
+        const vertical=direction.clone().cross(right).normalize();
+        const tanV=Math.tan(THREE.MathUtils.degToRad(preset.fov/2));
+        const tanX=tanV * area.width/innerHeight * .89;
+        const tanY=tanV * area.height/innerHeight * .87;
+        const expand=state.mode==='engineering'?1.32:1;
+        let distance=0;
+        for(const x of [-1.17,1.17])for(const y of [0,1.28])for(const z of [-2.32,2.32]){
+          const v=new THREE.Vector3(x*expand,(y-.6)*expand+.6,z*expand).sub(target);
+          distance=Math.max(distance,v.dot(direction)+Math.max(Math.abs(v.dot(right))/tanX,Math.abs(v.dot(vertical))/tanY));
+        }
+        dir.copy(direction.multiplyScalar(Math.max(3.2,distance)));
+      }else if(isMobile() && !['interior','driver'].includes(preset.id)){
+        dir.multiplyScalar(Math.max(1.08,0.47/(area.width/innerHeight)));
+      }
+      return {target,pos:target.clone().add(dir)};
+    }
+    function transitionToCamera(presetId,duration=1.15){
+      state.cameraPreset=presetId;
+      const p=CAMERA_PRESETS.find(p=>p.id===presetId)||CAMERA_PRESETS[0];
+      const {target,pos}=calculateCamera(p);
+      killCamTweens();frameProjection();
+      controls.minDistance=['driver','interior'].includes(p.id)?.06:1.45;
+      const dur=reducedMotion?0:duration;
+      camMoving=dur>0;
+      const changed=()=>{controls.update();camera.updateProjectionMatrix();};
+      activeCamTweens.push(gsap.to(camera.position,{x:pos.x,y:pos.y,z:pos.z,duration:dur,ease:'power3.inOut',overwrite:true,onUpdate:changed,onComplete:()=>{camMoving=false;}}));
+      activeCamTweens.push(gsap.to(controls.target,{x:target.x,y:target.y,z:target.z,duration:dur,ease:'power3.inOut',overwrite:true}));
+      activeCamTweens.push(gsap.to(camera,{fov:p.fov,duration:dur,ease:'power3.inOut',overwrite:true,onUpdate:()=>camera.updateProjectionMatrix()}));
+      renderCameraPresetBar();
+    }
+
+    // Automotive launch: unobstructed vehicle reveal from low front three-quarter angle.
+    const introEl=document.getElementById('cinematic-intro');
+    const btnIntroIgnite=document.getElementById('btn-intro-ignite');
+    function hideLoader(){introEl.classList.add('opacity-0','pointer-events-none');setTimeout(()=>introEl.classList.add('hidden'),480);}
+    function finishIntro(withIgnition=false){
+      hideLoader();
+      if(withIgnition){state.audioMuted=false;engineAudio.setMuted(false);engineAudio.playIgnitionRev();}
+      if(!state.modelReady || state.mode!=='hero')return;
+      if(reducedMotion){transitionToCamera('three-quarter',0);return;}
+      killCamTweens();
+      controls.target.set(0,.58,0);camera.position.set(-2.2,1.05,5.8);camera.fov=36;camera.updateProjectionMatrix();frameProjection();
+      introSpot.intensity=8;introSpot.position.set(-4,3.8,4);
+      gsap.to(introSpot.position,{x:5,duration:1.7,ease:'power2.inOut',overwrite:true});
+      gsap.to(introSpot,{intensity:0,duration:1.3,delay:.45,overwrite:true});
+      transitionToCamera('three-quarter',1.8);
+      gsap.fromTo('.hero-copy',{opacity:.25,y:10},{opacity:1,y:0,duration:.85,ease:'power2.out',overwrite:true});
+    }
+    function onModelLoadedForIntro(){
+      hideLoader();
+      if(state.mode==='hero')finishIntro(false);
+      else if(state.mode!=='test-drive')transitionToCamera(state.cameraPreset,.2);
+    }
+    document.getElementById('btn-skip-intro').addEventListener('click',hideLoader);
+    btnIntroIgnite.addEventListener('click',()=>finishIntro(true));
+    document.getElementById('hero-btn-replay').addEventListener('click',()=>finishIntro(false));
+
+    // =========================================================================
+    // 10. MODE SWITCHING & SCROLLTRIGGER CHOREOGRAPHY
+    // =========================================================================
+    let scrollTriggerInst = null;
+
+    function setupHeroScroll() {
+      if (scrollTriggerInst) scrollTriggerInst.kill();
+      scrollTriggerInst = ScrollTrigger.create({
+        trigger: '#hero-scroll-chapters',
+        start: 'top 88%',
+        end: 'bottom bottom',
+        scrub: 0.6,
+        onUpdate: (self) => {
+          if (state.mode !== 'hero') return;
+          const p = self.progress;
+          const angle = 0.72 + p * Math.PI * 1.35;
+          if(scrollY < 70)return; killCamTweens(); frameProjection();
+          const radius = window.innerWidth < 768 ? 11 : 6.8;
+          camera.position.x = Math.sin(angle) * radius;
+          camera.position.z = Math.cos(angle) * radius;
+          camera.position.y = 1.55 - Math.sin(p * Math.PI) * 0.35;
+          controls.target.set(0, 0.56, 0);
+        },
+      });
+    }
+
+    function setMode(newMode) {
+      if(newMode!=='hero' && !state.modelReady){showToast('Vehicle is still loading');return;}
+      if (state.mode === 'engineering' && newMode !== 'engineering') {
+        setExplodeAmount(0);
+      }
+      if (state.mode === 'test-drive' && newMode !== 'test-drive') {
+        exitTestDrive();
+      }
+      if (state.mode === 'performance' && newMode !== 'performance') {
+        stopLaunchSimulation();
+      }
+
+      state.mode = newMode;
+      controls.enableZoom=newMode!=='hero';
+      document.body.dataset.mode=newMode;
+      document.body.dataset.sheet=state.mobileSheetState;
+      document.body.style.overflowY=['hero','performance'].includes(newMode)?'auto':'hidden';
+      if(newMode!=='hero')window.scrollTo({top:0,behavior:'instant'});
+      document.getElementById('mobile-nav-drawer').classList.add('hidden');
+
+      ['hero', 'configurator', 'engineering', 'performance', 'test-drive', 'photography'].forEach((m) => {
+        document.getElementById(`view-${m}`).classList.toggle('hidden', m !== newMode);
+      });
+
+      document.getElementById('engineering-pins-layer').classList.toggle('hidden', newMode !== 'engineering');
+
+      // Update Nav Active States
+      document.querySelectorAll('.nav-mode-btn').forEach((btn) => {
+        const active = btn.dataset.mode === newMode;
+        btn.classList.toggle('bg-champagne-400', active);
+        btn.classList.toggle('text-obsidian-950', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('text-silver-300', !active);
+      });
+
+      if (newMode === 'hero') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        controls.enabled = true;controls.enableZoom=false;
+        transitionToCamera('three-quarter', 1.1);
+        setupHeroScroll();
+      } else {
+        if (scrollTriggerInst) { scrollTriggerInst.kill(); scrollTriggerInst = null; }
+      }
+
+      if (newMode === 'configurator') {
+        controls.enabled = true;
+        renderConfiguratorPanel();
+        renderCameraPresetBar();
+        renderVehicleToolbar();
+        transitionToCamera(CATEGORY_CAMERA[state.category] || 'three-quarter', 1.0);
+      }
+
+      if (newMode === 'engineering') {
+        controls.enabled = true;
+        transitionToCamera('three-quarter', 1.1);
+        document.getElementById('eng-explode-slider').value = '75';
+        setExplodeAmount(0.75);
+        buildEngineeringPins();
+      }
+
+      if (newMode === 'performance') {
+        controls.enabled = true;
+        transitionToCamera('side', 1.1);
+        updateSpecsUI();
+      }
+
+      if (newMode === 'test-drive') {
+        enterTestDrive();
+      }
+
+      if (newMode === 'photography') {
+        controls.enabled = true;
+        state.photoUiHidden = false;
+        document.getElementById('photo-controls-dock').classList.remove('hidden');
+        document.getElementById('photo-btn-unhide').classList.add('hidden');
+        renderPhotoEnvBar();
+        transitionToCamera('three-quarter',.85);
+      }
+    }
+
+    // =========================================================================
+    // 11. ENGINEERING MODE (EXPLODED VIEW)
+    // =========================================================================
+    function setExplodeAmount(amount) {
+      state.explodeAmount = amount;
+      const pct = Math.round(amount * 100);
+      document.getElementById('eng-percent-label').textContent = `${pct}%`;
+      document.getElementById('eng-btn-toggle').textContent = pct > 10 ? 'Reassemble' : 'Full Explode';
+
+      carRefs.explodables.forEach((part) => {
+        part.nodes.forEach(({ obj, basePos, offset }) => {
+          gsap.to(obj.position, {
+            x: basePos.x + offset.x * amount,
+            y: basePos.y + offset.y * amount,
+            z: basePos.z + offset.z * amount,
+            duration: 0.75,
+            ease: 'power3.out',
+          });
+        });
+      });
+    }
+
+    function buildEngineeringPins() {
+      const layer = document.getElementById('engineering-pins-layer');
+      layer.innerHTML = '';
+      carRefs.explodables.forEach((part) => {
+        const btn = document.createElement('button');
+        btn.className = 'pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 group flex items-center gap-2';
+        btn.dataset.partId = part.id;
+        btn.innerHTML = `
+          <span class="relative flex h-4 w-4 items-center justify-center">
+            <span class="eng-pin-ring absolute inline-flex h-full w-full rounded-full bg-champagne-400"></span>
+            <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-champagne-300 border border-obsidian-950"></span>
+          </span>
+          <span class="hidden sm:inline-block glass-pill rounded-full px-2.5 py-0.5 text-[10px] tracking-wider uppercase text-silver-100 group-hover:text-champagne-300 whitespace-nowrap">${part.label}</span>
+        `;
+        btn.addEventListener('click', () => {
+          document.getElementById('eng-part-cat').textContent = part.cat;
+          document.getElementById('eng-part-title').textContent = part.label;
+          document.getElementById('eng-part-desc').textContent = part.desc;
+          document.getElementById('eng-part-specs').textContent = part.specs;
+          document.getElementById('eng-inspector-card').classList.remove('hidden');
+        });
+        layer.appendChild(btn);
+        part._pinEl = btn;
+      });
+    }
+
+    const _projVec = new THREE.Vector3();
+    function updateEngineeringPins() {
+      if (state.mode !== 'engineering') return;
+      carRefs.explodables.forEach((part) => {
+        if (!part._pinEl || !part.anchorNode) return;
+        part.anchorNode.getWorldPosition(_projVec);
+        _projVec.project(camera);
+        const visible = _projVec.z < 1;
+        part._pinEl.style.display = visible ? 'flex' : 'none';
+        if (visible) {
+          const x = (_projVec.x * 0.5 + 0.5) * window.innerWidth;
+          const y = (-_projVec.y * 0.5 + 0.5) * window.innerHeight;
+          part._pinEl.style.left = `${x}px`;
+          part._pinEl.style.top = `${y}px`;
+        }
+      });
+    }
+
+    document.getElementById('eng-explode-slider').addEventListener('input', (e) => {
+      setExplodeAmount(Number(e.target.value) / 100);
+    });
+    document.getElementById('eng-btn-toggle').addEventListener('click', () => {
+      const next = state.explodeAmount > 0.1 ? 0 : 1;
+      document.getElementById('eng-explode-slider').value = String(next * 100);
+      setExplodeAmount(next);
+    });
+    document.getElementById('eng-btn-exit').addEventListener('click', () => setMode('configurator'));
+    document.getElementById('eng-close-card').addEventListener('click', () => {
+      document.getElementById('eng-inspector-card').classList.add('hidden');
+    });
+
+    // =========================================================================
+    // 12. PERFORMANCE LAUNCH SIMULATOR
+    // =========================================================================
+    let launchRaf = null;
+    let launchActive = false;
+
+    function stopLaunchSimulation() {
+      launchActive = false;
+      if (launchRaf) cancelAnimationFrame(launchRaf);
+      engineAudio.stopContinuous();
+      const btn = document.getElementById('btn-launch-sim');
+      if (btn) btn.textContent = 'Engage 0–Top Speed Launch';
+    }
+
+    document.getElementById('btn-launch-sim').addEventListener('click', () => {
+      if (launchActive) { stopLaunchSimulation(); return; }
+      launchActive = true;
+      const specs = computeSpecs();
+      const btn = document.getElementById('btn-launch-sim');
+      btn.textContent = 'Abort Launch Simulation';
+      engineAudio.startContinuous();
+
+      const start = performance.now();
+      const totalDur = 7500;
+      const arc = document.getElementById('perf-speed-arc');
+      const speedEl = document.getElementById('launch-speed-val');
+      const rpmEl = document.getElementById('launch-rpm-val');
+      const gearEl = document.getElementById('launch-gear-badge');
+
+      const step = (now) => {
+        if (!launchActive) return;
+        const t = Math.min(1, (now - start) / totalDur);
+        const eased = 1 - Math.pow(1 - t, 2.3);
+        const speed = Math.round(eased * specs.top);
+        const gear = Math.min(7, Math.max(1, Math.floor((speed / specs.top) * 6.8) + 1));
+        const gearFrac = ((speed / specs.top) * 6.8) % 1;
+        const rpm = Math.round(3200 + gearFrac * 5600);
+
+        speedEl.textContent = String(speed);
+        rpmEl.textContent = `${rpm} RPM`;
+        gearEl.textContent = `GEAR ${gear}`;
+        arc.setAttribute('stroke-dasharray', `${Math.round((speed / 360) * 395)} 528`);
+        engineAudio.updateRpm(rpm);
+
+        // Spin car wheels visually during launch
+        carRefs.wheels.forEach(w => { w.spinGroup.rotateX(speed * 0.0022); });
+
+        if (t < 1) {
+          launchRaf = requestAnimationFrame(step);
+        } else {
+          setTimeout(stopLaunchSimulation, 900);
+        }
+      };
+      launchRaf = requestAnimationFrame(step);
+    });
+
+    // =========================================================================
+    // 13. VIRTUAL TEST DRIVE (DESKTOP + MULTI-TOUCH MOBILE)
+    // =========================================================================
+    const td = {
+      active: false,
+      x: 36,
+      z: 0,
+      heading: Math.PI, // Facing -Z along track tangent
+      speed: 0, // m/s
+      steerAngle: 0,
+      inputs: { gas: false, brake: false, left: false, right: false },
+    };
+
+    function enterTestDrive() {
+      killCamTweens();camera.clearViewOffset();clearDriveInputs();
+      td.active = true;
+      resetTestDriveCar();
+      controls.enabled = false;
+      showroomGroup.visible = false;
+      trackGroup.visible = true;
+      scene.background.set('#0e131d');
+      scene.fog = new THREE.Fog('#0e131d', 24, 115);
+      camera.fov = 52;
+      camera.updateProjectionMatrix();
+      if(!state.audioMuted)engineAudio.startContinuous();
+    }
+
+    function exitTestDrive() {
+      td.active = false;clearDriveInputs();
+      engineAudio.stopContinuous();
+      carRoot.position.set(0, 0, 0);
+      carRoot.rotation.set(0, 0, 0);
+      carRefs.wheels.forEach(w => { if (w.isFront) w.pivot.rotation.y = 0; });
+      if (carRefs.steeringWheel) carRefs.steeringWheel.rotation.z = 0;
+      trackGroup.visible = false;
+      showroomGroup.visible = true;
+      scene.fog = new THREE.Fog('#050507', 12, 38);
+      applyEnvironmentTo3D();
+    }
+
+    function resetTestDriveCar() {
+      clearDriveInputs();
+      td.x = 36;
+      td.z = 0;
+      td.heading = Math.PI;
+      td.speed = 0;
+      td.steerAngle = 0;
+      carRoot.position.set(td.x, 0, td.z);
+      carRoot.rotation.set(0, td.heading, 0);
+    }
+
+    function updateTestDrive(dt) {
+      if (!td.active) return;
+      const accel = 22;
+      const brakeForce = 32;
+      const maxSpeed = 62; // ~223 km/h on circuit
+
+      if (td.inputs.gas) td.speed += accel * dt;
+      else if (td.inputs.brake) td.speed -= (td.speed > 0 ? brakeForce : 12) * dt;
+      else td.speed *= Math.pow(0.45, dt);
+
+      td.speed = Math.max(-14, Math.min(maxSpeed, td.speed));
+
+      const targetSteer = (td.inputs.left ? 1 : 0) - (td.inputs.right ? 1 : 0);
+      td.steerAngle += (targetSteer * 0.52 - td.steerAngle) * Math.min(1, dt * 8);
+
+      const speedFactor = Math.min(1, Math.abs(td.speed) / 6);
+      const dirSign = td.speed >= 0 ? 1 : -1;
+      td.heading += td.steerAngle * speedFactor * 1.35 * dt * dirSign;
+
+      td.x += Math.sin(td.heading) * td.speed * dt;
+      td.z += Math.cos(td.heading) * td.speed * dt;
+
+      // Elliptical Track Boundary Collision Clamp (rx: 36 ± 5.2, rz: 22 ± 5.2)
+      const normR = Math.hypot(td.x / 36, td.z / 22);
+      if (normR < 0.84 || normR > 1.16) {
+        const clamped = Math.max(0.84, Math.min(1.16, normR));
+        const scale = clamped / normR;
+        td.x *= scale;
+        td.z *= scale;
+        td.speed *= 0.72;
+      }
+
+      carRoot.position.set(td.x, 0, td.z);
+      carRoot.rotation.y = td.heading;
+
+      // Spin & Steer Real Wheels + Cockpit Steering Wheel
+      carRefs.wheels.forEach((w) => {
+        w.spinGroup.rotateX((td.speed * dt) / 0.34);
+        if (w.isFront) w.pivot.rotation.y = td.steerAngle * 0.65;
+      });
+      if (carRefs.steeringWheel) {
+        carRefs.steeringWheel.rotation.z = td.steerAngle * 1.6;
+      }
+
+      // Camera: Chase vs Cockpit
+      if (state.tdCameraMode === 'cockpit') {
+        const camOffset = new THREE.Vector3(-0.34, 1.04, -0.1).applyAxisAngle(new THREE.Vector3(0, 1, 0), td.heading);
+        const lookOffset = new THREE.Vector3(-0.34, 0.94, 4.0).applyAxisAngle(new THREE.Vector3(0, 1, 0), td.heading);
+        camera.position.set(td.x + camOffset.x, camOffset.y, td.z + camOffset.z);
+        camera.lookAt(td.x + lookOffset.x, lookOffset.y, td.z + lookOffset.z);
+      } else {
+        const chaseBack = new THREE.Vector3(0, 2.25, -5.8).applyAxisAngle(new THREE.Vector3(0, 1, 0), td.heading);
+        const desiredPos = new THREE.Vector3(td.x + chaseBack.x, chaseBack.y, td.z + chaseBack.z);
+        camera.position.lerp(desiredPos, Math.min(1, dt * 6));
+        camera.lookAt(td.x, 0.75, td.z);
+      }
+
+      // Update HUD & Engine Audio
+      const kmh = Math.round(Math.abs(td.speed) * 3.6);
+      const gear = kmh < 2 ? 'N' : td.speed < 0 ? 'R' : String(Math.min(7, Math.floor(kmh / 36) + 1));
+      const rpm = kmh < 2 ? 900 : Math.min(8900, Math.round(2200 + ((kmh % 36) / 36) * 6200));
+      document.getElementById('td-speed').textContent = String(kmh);
+      document.getElementById('td-gear').textContent = gear;
+      document.getElementById('td-rpm').textContent = String(rpm);
+      document.getElementById('td-rpm-bar').style.width = `${Math.round((rpm / 9000) * 100)}%`;
+      engineAudio.updateRpm(rpm);
+    }
+
+    // Desktop Keyboard Listeners
+    function clearDriveInputs(){Object.keys(td.inputs).forEach(k=>td.inputs[k]=false)}
+    window.addEventListener('blur',clearDriveInputs);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)clearDriveInputs()});
+    const keyMap = { KeyW: 'gas', ArrowUp: 'gas', KeyS: 'brake', ArrowDown: 'brake', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
+    window.addEventListener('keydown', (e) => {
+      if (td.active && keyMap[e.code]) { td.inputs[keyMap[e.code]] = true; e.preventDefault(); }
+      if (state.mode === 'photography' && e.key.toLowerCase() === 'h') togglePhotoUi();
+    });
+    window.addEventListener('keyup', (e) => {
+      if (keyMap[e.code]) td.inputs[keyMap[e.code]] = false;
+    });
+
+    // Multi-Touch Mobile Driving Controls via PointerEvents
+    function bindTouchControl(elId, inputKey) {
+      const el = document.getElementById(elId);
+      const pointers = new Set();
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        el.setPointerCapture(e.pointerId);
+        pointers.add(e.pointerId);
+        td.inputs[inputKey] = true;
+      });
+      const release = (e) => {
+        pointers.delete(e.pointerId);
+        if (pointers.size === 0) td.inputs[inputKey] = false;
+      };
+      el.addEventListener('pointerup', release);
+      el.addEventListener('pointercancel', release);
+      el.addEventListener('lostpointercapture', release);
+    }
+    bindTouchControl('td-touch-left', 'left');
+    bindTouchControl('td-touch-right', 'right');
+    bindTouchControl('td-touch-gas', 'gas');
+    bindTouchControl('td-touch-brake', 'brake');
+
+    document.getElementById('td-btn-camera').addEventListener('click', (e) => {
+      state.tdCameraMode = state.tdCameraMode === 'chase' ? 'cockpit' : 'chase';
+      e.currentTarget.textContent = state.tdCameraMode === 'chase' ? 'Chase Cam' : 'Cockpit Cam';
+    });
+    document.getElementById('td-btn-reset').addEventListener('click', resetTestDriveCar);
+
+    // =========================================================================
+    // 14. CONFIGURATOR UI RENDERING
+    // =========================================================================
+    const CATEGORIES = [
+      { id: 'paint', label: 'Paint' },
+      { id: 'wheels', label: 'Wheels' },
+      { id: 'calipers', label: 'Calipers' },
+      { id: 'interior', label: 'Interior' },
+      { id: 'performance', label: 'Performance' },
+      { id: 'accessories', label: 'Accessories' },
+    ];
+
+    function renderConfiguratorPanel() {
+      const tabsEl = document.getElementById('config-category-tabs');
+      tabsEl.innerHTML = CATEGORIES.map(c => `
+        <button data-cat="${c.id}" class="cat-tab-btn shrink-0 rounded-full px-3.5 py-1.5 text-[11px] tracking-wider uppercase transition-all ${state.category === c.id ? 'bg-champagne-400 text-obsidian-950 font-semibold' : 'text-silver-400 hover:text-silver-100'}">${c.label}</button>
+      `).join('');
+
+      tabsEl.querySelectorAll('.cat-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.category = btn.dataset.cat;
+          renderConfiguratorPanel();
+          transitionToCamera(CATEGORY_CAMERA[state.category] || 'three-quarter', 0.95);
+        });
+      });
+
+      const activeCatObj = CATEGORIES.find(c => c.id === state.category);
+      document.getElementById('mobile-sheet-title').textContent = `Configure · ${activeCatObj?.label || ''}`;
+
+      const body = document.getElementById('config-category-body');
+      const cfg = state.config;
+
+      if (state.category === 'paint') {
+        body.innerHTML = `
+          <div>
+            <p class="micro-label text-silver-400 mb-3">Exterior Paint (${PAINTS.length})</p>
+            <div class="grid grid-cols-3 gap-2.5">
+              ${PAINTS.map(p => `
+                <button data-paint="${p.id}" class="flex flex-col items-center gap-1.5 rounded-2xl p-2.5 border transition-all ${cfg.paintId === p.id ? 'border-champagne-400 bg-champagne-400/10' : 'border-white/5 hover:border-white/20'}">
+                  <span class="h-10 w-10 rounded-full border border-white/20 shadow-inner" style="background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.45), ${p.hex} 58%, #000 100%);"></span>
+                  <span class="text-[11px] text-silver-200 text-center leading-tight">${p.name}</span>
+                  <span class="font-mono text-[10px] text-champagne-400">${p.price === 0 ? 'Incl.' : '+' + formatEuro(p.price)}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div>
+            <p class="micro-label text-silver-400 mb-2.5">Surface Finish</p>
+            <div class="grid grid-cols-2 gap-2">
+              ${FINISHES.map(f => `
+                <button data-finish="${f.id}" class="rounded-xl px-3 py-2.5 text-left border transition-all ${cfg.paintFinish === f.id ? 'border-champagne-400 bg-champagne-400/10' : 'border-white/10 hover:border-white/25'}">
+                  <p class="text-xs text-silver-100">${f.name}</p>
+                  <p class="font-mono text-[10px] text-champagne-400 mt-0.5">${f.price === 0 ? 'Included' : '+' + formatEuro(f.price)}</p>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        body.querySelectorAll('[data-paint]').forEach(b => b.addEventListener('click', () => {
+          const p = PAINTS.find(x => x.id === b.dataset.paint);
+          state.config.paintId = p.id;
+          state.config.paintFinish = p.finish;
+          onConfigChanged();
+        }));
+        body.querySelectorAll('[data-finish]').forEach(b => b.addEventListener('click', () => {
+          state.config.paintFinish = b.dataset.finish;
+          onConfigChanged();
+        }));
+      }
+
+      if (state.category === 'wheels') {
+        body.innerHTML = `
+          <div class="space-y-2">
+            <p class="micro-label text-silver-400 mb-2">Wheel Geometry (${WHEELS.length})</p>
+            ${WHEELS.map(w => `
+              <button data-wheel="${w.id}" class="w-full flex items-center justify-between rounded-xl px-3.5 py-3 border text-left transition-all ${cfg.wheelId === w.id ? 'border-champagne-400 bg-champagne-400/10' : 'border-white/10 hover:border-white/25'}">
+                <div>
+                  <p class="text-xs font-medium text-silver-100">${w.name}</p>
+                  <p class="text-[11px] text-silver-400">${w.size} ${w.weightDelta < 0 ? `· ${w.weightDelta} kg` : ''}</p>
+                </div>
+                <span class="font-mono text-xs text-champagne-300">${w.price === 0 ? 'Incl.' : '+' + formatEuro(w.price)}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div>
+            <p class="micro-label text-silver-400 mb-2.5">Rim Finish</p>
+            <div class="grid grid-cols-2 gap-2">
+              ${WHEEL_FINISHES.map(wf => `
+                <button data-wf="${wf.id}" class="flex items-center gap-2.5 rounded-xl px-3 py-2 border transition-all ${cfg.wheelFinishId === wf.id ? 'border-champagne-400 bg-champagne-400/10' : 'border-white/10'}">
+                  <span class="h-5 w-5 rounded-full border border-white/25" style="background:${wf.hex}"></span>
+                  <div class="text-left">
+                    <p class="text-[11px] text-silver-100">${wf.name}</p>
+                    <p class="font-mono text-[10px] text-champagne-400">${wf.price === 0 ? 'Incl.' : '+' + formatEuro(wf.price)}</p>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        body.querySelectorAll('[data-wheel]').forEach(b => b.addEventListener('click', () => { state.config.wheelId = b.dataset.wheel; onConfigChanged(); }));
+        body.querySelectorAll('[data-wf]').forEach(b => b.addEventListener('click', () => { state.config.wheelFinishId = b.dataset.wf; onConfigChanged(); }));
+      }
+
+      if (state.category === 'calipers') {
+        body.innerHTML = `
+          <div>
+            <p class="micro-label text-silver-400 mb-3">6-Piston (concept) Brake Calipers</p>
+            <div class="space-y-2">
+              ${CALIPERS.map(c => `
+                <button data-cal="${c.id}" class="w-full flex items-center justify-between rounded-xl px-3.5 py-3 border transition-all ${cfg.caliperId === c.id ? 'border-champagne-400 bg-champagne-400/10' : 'border-white/10 hover:border-white/25'}">
+                  <div class="flex items-center gap-3">
+                    <span class="h-6 w-6 rounded-full border border-white/20" style="background:${c.hex}"></span>
+                    <span class="text-xs text-silver-100">${c.name}</span>
+                  </div>
+                  <span class="font-mono text-xs text-champagne-300">${c.price === 0 ? 'Incl.' : '+' + formatEuro(c.price)}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        body.querySelectorAll('[data-cal]').forEach(b => b.addEventListener('click', () => { state.config.caliperId = b.dataset.cal; onConfigChanged(); }));
+      }
+
+      if (state.category === 'interior') {
+        body.innerHTML = `
+          <div>
+            <p class="micro-label text-silver-400 mb-2.5">Cabin Leather &amp; Alcantara</p>
+            <div class="grid grid-cols-2 gap-2">
+              ${INTERIORS.map(i => `
+                <button data-intr="${i.id}" class="flex items-center gap-2.5 rounded-xl p-2.5 border text-left transition-all ${cfg.interiorId === i.id ? 'border-champagne-400 bg-champagne-400/10' : 'border-white/10'}">
+                  <span class="h-6 w-6 shrink-0 rounded-full border border-white/20" style="background:${i.hex}"></span>
+                  <div>
+                    <p class="text-[11px] text-silver-100 leading-tight">${i.name}</p>
+                    <p class="font-mono text-[10px] text-champagne-400">${i.price === 0 ? 'Incl.' : '+' + formatEuro(i.price)}</p>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div>
+            <p class="micro-label text-silver-400 mb-2">Dashboard Trim</p>
+            <div class="grid grid-cols-2 gap-2">
+              ${DASH_TRIMS.map(d => `
+                <button data-dt="${d.id}" class="rounded-xl px-3 py-2 border text-left ${cfg.dashboardTrimId === d.id ? 'border-champagne-400 bg-champagne-400/10' : 'border-white/10'}">
+                  <p class="text-[11px] text-silver-100">${d.name}</p>
+                  <p class="font-mono text-[10px] text-champagne-400">${d.price === 0 ? 'Incl.' : '+' + formatEuro(d.price)}</p>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div>
+            <p class="micro-label text-silver-400 mb-2">Cabin Ambient Lighting</p>
+            <div class="flex flex-wrap gap-2">
+              ${AMBIENT_LIGHTS.map(a => `
+                <button data-al="${a.id}" class="flex items-center gap-1.5 rounded-full px-3 py-1.5 border text-[11px] ${cfg.ambientLightingId === a.id ? 'border-champagne-400 bg-champagne-400/15 text-silver-100' : 'border-white/10 text-silver-400'}">
+                  <span class="h-3 w-3 rounded-full border border-white/20" style="background:${a.hex}"></span>${a.name}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        body.querySelectorAll('[data-intr]').forEach(b => b.addEventListener('click', () => { state.config.interiorId = b.dataset.intr; onConfigChanged(); }));
+        body.querySelectorAll('[data-dt]').forEach(b => b.addEventListener('click', () => { state.config.dashboardTrimId = b.dataset.dt; onConfigChanged(); }));
+        body.querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', () => { state.config.stitchingId = b.dataset.st; onConfigChanged(); }));
+        body.querySelectorAll('[data-al]').forEach(b => b.addEventListener('click', () => { state.config.ambientLightingId = b.dataset.al; onConfigChanged(); }));
+      }
+
+      if (state.category === 'performance') {
+        body.innerHTML = `
+          <div class="space-y-2.5">
+            <p class="micro-label text-silver-400 mb-1">Performance Packages</p>
+            ${PACKAGES.map(pk => `
+              <button data-pkg="${pk.id}" class="w-full rounded-2xl p-3.5 border text-left transition-all ${cfg.performancePackageId === pk.id ? 'border-champagne-400 bg-champagne-400/10' : 'border-white/10 hover:border-white/25'}">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-medium text-silver-100">${pk.name}</span>
+                  <span class="font-mono text-xs text-champagne-300">${pk.price === 0 ? 'Standard' : '+' + formatEuro(pk.price)}</span>
+                </div>
+                <p class="text-[11px] text-silver-400 mt-1">${pk.desc}</p>
+                <div class="mt-2 flex gap-3 font-mono text-[10px] text-champagne-400">
+                  <span>+${pk.hp} HP</span>
+                  <span>${pk.weight} kg</span>
+                  <span>+${pk.top} km/h</span>
+                </div>
+              </button>
+            `).join('')}
+          </div>
+        `;
+        body.querySelectorAll('[data-pkg]').forEach(b => b.addEventListener('click', () => {
+          const pk = PACKAGES.find(x => x.id === b.dataset.pkg);
+          state.config.performancePackageId = pk.id;
+          // Auto-include package accessories
+          pk.included.forEach(accId => {
+            if (!state.config.accessories.includes(accId)) state.config.accessories.push(accId);
+          });
+          onConfigChanged();
+        }));
+      }
+
+      if (state.category === 'accessories') {
+        const pkg = PACKAGES.find(p => p.id === cfg.performancePackageId) || PACKAGES[0];
+        body.innerHTML = `
+          <div class="space-y-2">
+            <p class="micro-label text-silver-400 mb-2">Exterior Finishes</p>
+            ${ACCESSORIES.map(a => {
+              const active = cfg.accessories.includes(a.id);
+              const inc = pkg.included.includes(a.id);
+              return `
+                <button data-acc="${a.id}" class="w-full flex items-center justify-between gap-3 rounded-xl px-3.5 py-3 border text-left transition-all ${active ? 'border-champagne-400 bg-champagne-400/10' : 'border-white/10 hover:border-white/25'}">
+                  <div>
+                    <p class="text-xs font-medium text-silver-100">${a.name}</p>
+                    <p class="text-[11px] text-silver-400 mt-0.5">${a.desc}</p>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <span class="font-mono text-[11px] text-champagne-300 block">${inc ? 'Included' : '+' + formatEuro(a.price)}</span>
+                    <span class="text-[10px] uppercase tracking-wider ${active ? 'text-emerald-400' : 'text-silver-500'}">${active ? 'Equipped' : 'Add'}</span>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+        body.querySelectorAll('[data-acc]').forEach(b => b.addEventListener('click', () => {
+          const id = b.dataset.acc;
+          if (state.config.accessories.includes(id)) {
+            state.config.accessories = state.config.accessories.filter(x => x !== id);
+          } else {
+            state.config.accessories.push(id);
+          }
+          onConfigChanged();
+        }));
+      }
+    }
+
+    function renderCameraPresetBar() {
+      const bar = document.getElementById('camera-preset-bar');
+      bar.innerHTML = CAMERA_PRESETS.map(p => `
+        <button data-cam="${p.id}" class="shrink-0 glass-pill rounded-full px-3 py-1.5 text-[11px] tracking-wider uppercase transition-all ${state.cameraPreset === p.id ? 'border-champagne-400 text-champagne-300 bg-champagne-400/15' : 'text-silver-300 hover:text-silver-100'}">${p.label}</button>
+      `).join('');
+      bar.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => transitionToCamera(b.dataset.cam)));
+    }
+
+    function renderVehicleToolbar() {
+      const tb = document.getElementById('vehicle-toolbar');
+      const env = ENVIRONMENTS.find(e => e.id === state.envId) || ENVIRONMENTS[0];
+      tb.innerHTML = `
+        <button id="tb-lights" class="glass-pill rounded-full px-3 py-2 text-[11px] uppercase tracking-wider flex items-center gap-1.5 ${state.headlightsOn ? 'border-champagne-400 text-champagne-300' : 'text-silver-300'}" title="Toggle Headlights">
+          <i data-lucide="sun" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Lights</span>
+        </button>
+        <button id="tb-cabin" class="glass-pill rounded-full px-3 py-2 text-[11px] uppercase tracking-wider flex items-center gap-1.5 ${state.cabinLightsOn ? 'border-champagne-400 text-champagne-300' : 'text-silver-300'}" title="Toggle Cabin Lights">
+          <i data-lucide="lamp" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Cabin</span>
+        </button>
+        <button id="tb-aero" class="glass-pill rounded-full px-3 py-2 text-[11px] uppercase tracking-wider flex items-center gap-1.5 ${state.activeAeroOn ? 'border-champagne-400 text-champagne-300' : 'text-silver-300'}" title="Wheel & Steering Demonstration">
+          <i data-lucide="wind" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Wheel demo</span>
+        </button>
+        <button id="tb-engine" class="glass-pill rounded-full px-3 py-2 text-[11px] uppercase tracking-wider flex items-center gap-1.5 text-silver-200 hover:border-champagne-400/50" title="Start V10 Engine Sound">
+          <i data-lucide="power" class="w-3.5 h-3.5 text-champagne-400"></i><span class="hidden sm:inline">V10 Sound</span>
+        </button>
+        <button id="tb-env" class="glass-pill rounded-full px-3 py-2 text-[11px] uppercase tracking-wider flex items-center gap-1.5 text-silver-200 hover:border-champagne-400/50" title="Cycle Showroom Environment">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-champagne-400"></i><span>${env.name}</span>
+        </button>
+        ${env.dayNight ? `<button id="tb-daynight" class="glass-pill rounded-full px-3 py-2 text-[11px] uppercase tracking-wider text-champagne-300">${state.timeOfDay}</button>` : ''}
+        <button id="tb-rotate" class="glass-pill rounded-full p-2 ${state.autoRotate ? 'border-champagne-400 text-champagne-300' : 'text-silver-300'}" title="Toggle Auto-Rotate" aria-label="Toggle Auto-Rotate">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="tb-reset" class="glass-pill rounded-full p-2 text-silver-300 hover:text-silver-100" title="Reset Camera" aria-label="Reset Camera">
+          <i data-lucide="focus" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="tb-full" class="glass-pill rounded-full p-2 text-silver-300 hover:text-silver-100" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
+          <i data-lucide="maximize" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="tb-snap" class="glass-pill rounded-full p-2 text-champagne-300 hover:bg-champagne-400/20" title="Download PNG Snapshot" aria-label="Download PNG Snapshot">
+          <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+        </button>
+      `;
+      lucide.createIcons();
+
+      document.getElementById('tb-lights').onclick = () => { state.headlightsOn = !state.headlightsOn; updateHeadlights3D(); renderVehicleToolbar(); };
+      document.getElementById('tb-cabin').onclick = () => { state.cabinLightsOn = !state.cabinLightsOn; applyConfigTo3D(); renderVehicleToolbar(); };
+      document.getElementById('tb-aero').onclick = () => { state.activeAeroOn = !state.activeAeroOn; renderVehicleToolbar(); showToast(state.activeAeroOn ? 'Wheel & steering demonstration enabled' : 'Wheel & steering demonstration stopped'); };
+      document.getElementById('tb-engine').onclick = () => { engineAudio.playIgnitionRev(); showToast('5.2L Twin-Turbo V10 Ignited'); };
+      document.getElementById('tb-env').onclick = () => {
+        const idx = ENVIRONMENTS.findIndex(e => e.id === state.envId);
+        const next = ENVIRONMENTS[(idx + 1) % ENVIRONMENTS.length];
+        state.envId = next.id;
+        state.timeOfDay = next.defaultTime;
+        applyEnvironmentTo3D();
+        renderVehicleToolbar();
+      };
+      const dn = document.getElementById('tb-daynight');
+      if (dn) dn.onclick = () => { state.timeOfDay = state.timeOfDay === 'day' ? 'night' : 'day'; applyEnvironmentTo3D(); renderVehicleToolbar(); };
+      document.getElementById('tb-rotate').onclick = () => { state.autoRotate = !state.autoRotate; renderVehicleToolbar(); };
+      document.getElementById('tb-reset').onclick = () => transitionToCamera('three-quarter', 0.9);
+      document.getElementById('tb-full').onclick = async () => {try{if(!document.fullscreenElement){if(!document.documentElement.requestFullscreen){showToast('Fullscreen is not supported on this browser');return;}await document.documentElement.requestFullscreen();}else await document.exitFullscreen();}catch(e){showToast('Fullscreen is not available');}};
+      document.getElementById('tb-snap').onclick = captureCleanSnapshot;
+    }
+
+    // Mobile Bottom Sheet 3-State Toggle
+    const sheetEl = document.getElementById('configurator-panel');
+    document.getElementById('mobile-sheet-handle').addEventListener('click', () => {
+      const order = ['half', 'collapsed', 'expanded'];
+      const next = order[(order.indexOf(state.mobileSheetState) + 1) % order.length];
+      state.mobileSheetState = next;document.body.dataset.sheet=next;
+      sheetEl.classList.remove('sheet-collapsed', 'sheet-half', 'sheet-expanded');
+      sheetEl.classList.add(`sheet-${next}`);
+      document.getElementById('mobile-sheet-state-label').textContent =
+        next === 'collapsed' ? 'Tap to expand' : next === 'half' ? 'Tap to minimize' : 'Tap for half view';
+      requestAnimationFrame(()=>transitionToCamera(state.cameraPreset,.35));
+      setTimeout(()=>transitionToCamera(state.cameraPreset,.18),310);
+    });
+
+    document.getElementById('mobile-sheet-handle').addEventListener('keydown', e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.currentTarget.click()}});
+
+    // =========================================================================
+    // 15. PHOTOGRAPHY MODE & CLEAN PNG SNAPSHOT
+    // =========================================================================
+    function captureCleanSnapshot() {
+      if(!state.modelReady){showToast('Wait for the 3D vehicle to finish loading');return;}
+      renderer.render(scene, camera);
+      const dataUrl = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `LUXE-${state.config.paintId}-${Date.now()}.png`;
+      a.click();
+      showToast('Clean 3D PNG Snapshot Downloaded');
+    }
+
+    function togglePhotoUi() {
+      state.photoUiHidden = !state.photoUiHidden;
+      document.getElementById('photo-controls-dock').classList.toggle('hidden', state.photoUiHidden);
+      document.getElementById('main-navbar').classList.toggle('opacity-0', state.photoUiHidden);
+      document.getElementById('main-navbar').classList.toggle('pointer-events-none', state.photoUiHidden);
+      document.getElementById('photo-btn-unhide').classList.toggle('hidden', !state.photoUiHidden);
+      frameProjection();
+    }
+
+    function renderPhotoEnvBar() {
+      const bar = document.getElementById('photo-env-bar');
+      bar.innerHTML = ENVIRONMENTS.map(e => `
+        <button data-penv="${e.id}" class="shrink-0 glass-pill rounded-full px-3 py-1 text-[11px] uppercase tracking-wider ${state.envId === e.id ? 'border-champagne-400 text-champagne-300' : 'text-silver-300'}">${e.name}</button>
+      `).join('');
+      bar.querySelectorAll('[data-penv]').forEach(b => b.addEventListener('click', () => {
+        const env = ENVIRONMENTS.find(x => x.id === b.dataset.penv);
+        state.envId = env.id;
+        state.timeOfDay = env.defaultTime;
+        applyEnvironmentTo3D();
+        renderPhotoEnvBar();
+      }));
+    }
+
+    document.querySelectorAll('.photo-lens-btn').forEach(b => b.addEventListener('click', () => {
+      gsap.to(camera, { fov: Number(b.dataset.fov), duration: 0.6, ease: 'power2.out', onUpdate: () => camera.updateProjectionMatrix() });
+    }));
+    document.getElementById('photo-btn-headlights').addEventListener('click', () => { state.headlightsOn = !state.headlightsOn; updateHeadlights3D(); });
+    document.getElementById('photo-btn-hide').addEventListener('click', togglePhotoUi);
+    document.getElementById('photo-btn-unhide').addEventListener('click', togglePhotoUi);
+    document.getElementById('photo-btn-capture').addEventListener('click', captureCleanSnapshot);
+
+    // =========================================================================
+    // 16. SUMMARY MODAL, ANIMATED EUR PRICING & SAVED BUILDS
+    // =========================================================================
+    function updateSpecsUI() {
+      const s = computeSpecs();
+      document.getElementById('hero-spec-hp').textContent = s.hp;
+      document.getElementById('hero-spec-tq').textContent = s.tq;
+      document.getElementById('hero-spec-0100').textContent = s.z100.toFixed(1);
+      document.getElementById('hero-spec-top').textContent = s.top;
+      document.getElementById('perf-pkg-name').textContent = `${s.pkgName} Package`;
+      document.getElementById('perf-hp').textContent = s.hp;
+      document.getElementById('perf-tq').textContent = s.tq;
+      document.getElementById('perf-0100').textContent = s.z100.toFixed(1);
+      document.getElementById('perf-top').textContent = s.top;
+      document.getElementById('perf-weight').textContent = s.weight;
+      document.getElementById('perf-ptw').textContent = s.ptw;
+    }
+
+    function updatePriceUI() {
+      const { total } = computePricing();
+      const obj = { val: state.displayedPrice || total };
+      gsap.to(obj, {
+        val: total,
+        duration: 0.45,
+        ease: 'power2.out',
+        onUpdate: () => {
+          state.displayedPrice = Math.round(obj.val);
+          const formatted = formatEuro(state.displayedPrice);
+          document.getElementById('nav-price').textContent = formatted;
+          document.getElementById('panel-price').textContent = formatted;
+        },
+      });
+    }
+
+    function onConfigChanged() {
+      persistConfig();
+      applyConfigTo3D();
+      updateSpecsUI();
+      updatePriceUI();
+      if (state.mode === 'configurator') renderConfiguratorPanel();
+    }
+
+    function openSummaryModal() {
+      const { total, items } = computePricing();
+      document.getElementById('summary-total-price').textContent = formatEuro(total);
+      document.getElementById('summary-line-items').innerHTML = items.map(it => `
+        <div class="flex items-center justify-between py-3 gap-4">
+          <div>
+            <p class="text-xs font-medium text-silver-100">${it.label}</p>
+            <p class="text-[11px] text-silver-400">${it.detail}</p>
+          </div>
+          <span class="font-mono text-xs text-champagne-300 shrink-0">${it.price === 0 ? 'Included' : formatEuro(it.price)}</span>
+        </div>
+      `).join('');
+      renderSavedBuilds();
+      document.getElementById('summary-modal').classList.remove('hidden');
+    }
+
+    function renderSavedBuilds() {
+      const grid = document.getElementById('saved-builds-grid');
+      document.getElementById('saved-count-label').textContent = `${state.savedBuilds.length} saved`;
+      if (!state.savedBuilds.length) {
+        grid.innerHTML = `<p class="text-xs text-silver-500 col-span-full">No saved builds yet. Click "Save Build" to store and compare configurations side-by-side.</p>`;
+        return;
+      }
+      grid.innerHTML = state.savedBuilds.map(b => {
+        const p = PAINTS.find(x => x.id === b.config.paintId);
+        const w = WHEELS.find(x => x.id === b.config.wheelId);
+        const pk = PACKAGES.find(x => x.id === b.config.performancePackageId);
+        return `
+          <div class="rounded-2xl border border-white/10 bg-obsidian-950/60 p-4 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-silver-100">${b.name}</span>
+                <span class="font-mono text-xs text-champagne-300">${formatEuro(b.total)}</span>
+              </div>
+              <p class="text-[11px] text-silver-400 mt-1">${p?.name} · ${w?.name} · ${pk?.name}</p>
+            </div>
+            <div class="flex gap-2">
+              <button data-load-build="${b.id}" class="rounded-full bg-white/10 px-3 py-1 text-[10px] uppercase tracking-wider text-silver-100 hover:bg-champagne-400 hover:text-obsidian-950">Load</button>
+              <button data-del-build="${b.id}" class="rounded-full bg-white/5 px-3 py-1 text-[10px] uppercase tracking-wider text-rose-300 hover:bg-rose-500/20">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-load-build]').forEach(btn => btn.addEventListener('click', () => {
+        const found = state.savedBuilds.find(x => x.id === btn.dataset.loadBuild);
+        if (found) {
+          state.config = JSON.parse(JSON.stringify(found.config));
+          onConfigChanged();
+          document.getElementById('summary-modal').classList.add('hidden');
+          showToast(`Loaded "${found.name}"`);
+        }
+      }));
+      grid.querySelectorAll('[data-del-build]').forEach(btn => btn.addEventListener('click', () => {
+        state.savedBuilds = state.savedBuilds.filter(x => x.id !== btn.dataset.delBuild);
+        try { localStorage.setItem(STORAGE_KEY_SAVED, JSON.stringify(state.savedBuilds)); } catch (_) {}
+        renderSavedBuilds();
+      }));
+    }
+
+    document.getElementById('btn-open-summary').addEventListener('click', openSummaryModal);
+    document.getElementById('panel-btn-summary').addEventListener('click', openSummaryModal);
+    document.getElementById('summary-btn-close').addEventListener('click', () => document.getElementById('summary-modal').classList.add('hidden'));
+
+    document.getElementById('sum-btn-save').addEventListener('click', () => {
+      const { total } = computePricing();
+      const paint = PAINTS.find(p => p.id === state.config.paintId)?.name || 'Bespoke';
+      state.savedBuilds.unshift({
+        id: String(Date.now()),
+        name: `LUXE ${paint}`,
+        total,
+        config: JSON.parse(JSON.stringify(state.config)),
+      });
+      try { localStorage.setItem(STORAGE_KEY_SAVED, JSON.stringify(state.savedBuilds)); } catch (_) {}
+      renderSavedBuilds();
+      showToast('Configuration Saved to Local Storage');
+    });
+
+    document.getElementById('sum-btn-share').addEventListener('click', async () => {
+      const c = state.config;
+      const q = new URLSearchParams({
+        p: c.paintId, pf: c.paintFinish, w: c.wheelId, wf: c.wheelFinishId,
+        c: c.caliperId, i: c.interiorId, st: c.stitchingId, dt: c.dashboardTrimId,
+        sm: c.seatMaterialId, al: c.ambientLightingId, pk: c.performancePackageId,
+        ac: c.accessories.join(','),
+      });
+      const url = `${window.location.origin}${window.location.pathname}?${q.toString()}`;
+      try{await navigator.clipboard.writeText(url);showToast('Shareable Configuration URL Copied');return;}catch(_){}
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Shareable Configuration URL Copied');
+    });
+
+    document.getElementById('sum-btn-html').addEventListener('click', () => {
+      const { total, items } = computePricing();
+      const html = `<!doctype html><html><head><meta charset="utf-8"><title>LUXE Specification</title><style>body{font-family:sans-serif;background:#08080c;color:#f3f5f8;padding:40px;max-width:720px;margin:auto}h1{letter-spacing:0.2em;color:#c8a97e}.row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #222}</style></head><body><h1>LUXE — BEYOND DRIVING</h1><p>Bespoke Commission Specification</p>${items.map(i => `<div class="row"><span><strong>${i.label}</strong> — ${i.detail}</span><span>${formatEuro(i.price)}</span></div>`).join('')}<div class="row"><strong>TOTAL</strong><strong>${formatEuro(total)}</strong></div></body></html>`;
+      const blob = new Blob([html], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `LUXE-Specification-${Date.now()}.html`;
+      a.click();
+      showToast('Specification Sheet Downloaded');
+    });
+
+    document.getElementById('sum-btn-snap').addEventListener('click', captureCleanSnapshot);
+    document.getElementById('sum-btn-reset').addEventListener('click', () => {
+      state.config = structuredClone(DEFAULT_CONFIG);
+      onConfigChanged();
+      openSummaryModal();
+      showToast('Configuration Reset to Default');
+    });
+
+    // =========================================================================
+    // 17. NAVIGATION, AUDIO, MAGNETIC BUTTONS & RENDER LOOP
+    // =========================================================================
+    document.querySelectorAll('.nav-mode-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+    document.getElementById('nav-brand').addEventListener('click', () => setMode('hero'));
+    document.getElementById('hero-cta-configure').addEventListener('click', () => setMode('configurator'));
+    document.getElementById('hero-cta-performance').addEventListener('click', () => setMode('performance'));
+    document.getElementById('chapter-cta-configure').addEventListener('click', () => setMode('configurator'));
+    document.getElementById('chapter-cta-drive').addEventListener('click', () => setMode('test-drive'));
+    document.getElementById('btn-mobile-menu').addEventListener('click', () => {
+      document.getElementById('mobile-nav-drawer').classList.toggle('hidden');
+    });
+    document.getElementById('btn-audio-mute').addEventListener('click', () => {
+      state.audioMuted = !state.audioMuted;
+      engineAudio.setMuted(state.audioMuted);
+      if(td.active && !state.audioMuted)engineAudio.startContinuous();
+      const icon = document.getElementById('icon-audio');
+      icon.setAttribute('data-lucide', state.audioMuted ? 'volume-x' : 'volume-2');
+      lucide.createIcons();
+    });
+
+    // Subtle Desktop Cursor Parallax in Hero
+    const pointer = { x: 0, y: 0 };
+    window.addEventListener('mousemove', (e) => {
+      pointer.x = (e.clientX / window.innerWidth - 0.5) * 2;
+      pointer.y = (e.clientY / window.innerHeight - 0.5) * 2;
+    });
+
+    // Magnetic Button Hover Micro-Interaction (Desktop)
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && window.innerWidth >= 1024) {
+      document.querySelectorAll('.magnetic-btn').forEach((btn) => {
+        btn.addEventListener('mousemove', (e) => {
+          const r = btn.getBoundingClientRect();
+          const dx = (e.clientX - r.left - r.width / 2) * 0.18;
+          const dy = (e.clientY - r.top - r.height / 2) * 0.18;
+          btn.style.transform = `translate(${dx}px, ${dy}px)`;
+        });
+        btn.addEventListener('mouseleave', () => { btn.style.transform = 'translate(0,0)'; });
+      });
+    }
+
+    // Resize & Visibility Optimization
+    window.addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      renderer.setSize(innerWidth,innerHeight);
+      if(state.mode!=='test-drive') transitionToCamera(state.cameraPreset,.15);
+      else camera.updateProjectionMatrix();
+    });
+
+    let atHeroTop=true;window.addEventListener('scroll',()=>{if(state.mode!=='hero')return;const top=scrollY<70;if(top!==atHeroTop){atHeroTop=top;if(top)transitionToCamera('three-quarter',.7);else frameProjection();}},{passive:true});
+    let tabVisible = true;
+    document.addEventListener('visibilitychange', () => { tabVisible = !document.hidden; });
+
+    // Main Animation Loop
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      if (!tabVisible) return;
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      if (td.active) {
+        updateTestDrive(dt);
+      } else {
+        controls.autoRotate = !reducedMotion && !camMoving && state.autoRotate && (state.mode === 'configurator' || (state.mode === 'hero' && scrollY < 70)) && !['interior','driver','wheel','headlight','engine'].includes(state.cameraPreset);
+        controls.autoRotateSpeed = 0.55;
+        controls.update();
+
+        // Wheel & Steering Demonstration Animation
+        if (state.activeAeroOn && state.modelReady) {
+          const sweep = Math.sin(elapsed * 1.6) * 0.35;
+          carRefs.wheels.forEach((w) => {
+            w.spinGroup.rotateX(dt * 2.2);
+            if (w.isFront) w.pivot.rotation.y = sweep;
+          });
+          if (carRefs.steeringWheel) carRefs.steeringWheel.rotation.z = sweep * 2.2;
+          if (carRefs.accessories.spoilerWing) {
+            carRefs.accessories.spoilerWing.rotation.x = 0.18 + Math.sin(elapsed * 1.6) * 0.12;
+          }
+        } else if (carRefs.accessories.spoilerWing) {
+          carRefs.accessories.spoilerWing.rotation.x *= 0.9;
+        }
+
+      }
+
+      if(!td.active){pitBay.visible=(state.envId==='dark-showroom'||state.envId==='underground-garage') && camera.position.z>-8 && camera.position.y<5;studioBay.visible=state.envId==='white-studio' && camera.position.z>-9 && camera.position.y<5;}
+      updateEngineeringPins();
+      renderer.render(scene, camera);
+    }
+
+    // Boot Application
+    function boot() {
+      lucide.createIcons();
+      updateSpecsUI();
+      updatePriceUI();
+      setMode('hero');
+      loadFerrariModel();
+      animate();
+    }
+    if(document.readyState==='complete')boot();else window.addEventListener('load',boot,{once:true});
+    } catch (error) {
+      if(!document.body.classList.contains('no-webgl')) {console.error(error);document.getElementById('model-error').hidden=false;}
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+Vehicle: Ferrari 458 Italia by vicent091036
+Source: https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6
+License: Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+Three.js asset licence record: https://github.com/mrdoob/three.js/issues/23089
+Adaptations: material colours/finishes, conceptual custom rims, lighting, environment, animation and a rendered poster.
+LUXE is an independent fictional concept; no affiliation with or endorsement by Ferrari.
